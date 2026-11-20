@@ -1,0 +1,15 @@
+# Local datasets, model weights and environments
+data/
+**/images/
+**/masks/
+ISIC2018_*/
+*.zip
+*.pt
+*.pth
+*.ckpt
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+.ipynb_checkpoints/

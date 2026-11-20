@@ -1,0 +1,16 @@
+{
+  "checked_pairs": 1500,
+  "split_counts": {
+    "train": 900,
+    "val": 300,
+    "test": 300
+  },
+  "frozen_manifest_and_split_lists": "PASS",
+  "seed_42_selection": "PASS",
+  "original_image_hashes": "PASS",
+  "all_resized_image_and_mask_pixels": "PASS",
+  "modes_sizes_and_labels": "PASS",
+  "identical_decoded_image_pairs": [],
+  "limitation": "Exact duplicates only; patient overlap and near-duplicates are not ruled out. No model selection or scoring used test data.",
+  "masks_match_official_training_source": "PASS"
+}

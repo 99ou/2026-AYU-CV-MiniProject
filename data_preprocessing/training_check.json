@@ -1,0 +1,36 @@
+{
+  "torch": "2.15.0",
+  "torchvision": "0.29.2",
+  "smp": "0.6.0",
+  "numpy": "2.3.5",
+  "paired_geometry_16_settings": "PASS",
+  "normalization_matches_torchvision_resnet34_imagenet": "PASS",
+  "dataloader_workers_0_and_2": "PASS",
+  "epoch_changes_train_augmentation": "PASS",
+  "eval_augmentation_disabled": "PASS",
+  "models": {
+    "Unet": {
+      "forward_backward_optimizer_step": "PASS",
+      "shape": [
+        2,
+        1,
+        256,
+        256
+      ],
+      "loss": 0.8861044049263,
+      "parameters": 24436369
+    },
+    "DeepLabV3Plus": {
+      "forward_backward_optimizer_step": "PASS",
+      "shape": [
+        2,
+        1,
+        256,
+        256
+      ],
+      "loss": 0.5487303733825684,
+      "parameters": 22437457
+    }
+  },
+  "scope": "CPU, batch 2, one optimizer step per model, random initialization. Does not verify full 40-epoch training, pretrained checkpoint download, batch 16 memory, CUDA speed or model quality."
+}

@@ -1,0 +1,6 @@
+{
+  "gitignore_for_data_and_weights": "PASS",
+  "code_and_csv_not_ignored": "PASS",
+  "package_contains_no_images_masks_or_weights": "PASS",
+  "python_syntax": "PASS"
+}

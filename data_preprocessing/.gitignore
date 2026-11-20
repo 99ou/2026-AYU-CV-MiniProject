@@ -1,0 +1,24 @@
+# Data and derived images must not be committed.
+data/
+raw/
+processed/
+**/images/
+**/masks/
+*.jpg
+*.jpeg
+*.png
+*.tif
+*.tiff
+*.zip
+*.pt
+*.pth
+*.ckpt
+*.npy
+*.npz
+# Environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+.ipynb_checkpoints/

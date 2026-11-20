@@ -1,0 +1,8 @@
+{
+  "partial_output_cleanup": "PASS",
+  "successful_fresh_preprocessing_1500_synthetic_pairs": "PASS",
+  "overwrite_and_source_protection": "PASS",
+  "out_of_root_paths": "REJECTED",
+  "duplicate_ids": "REJECTED",
+  "modified_split_csv": "REJECTED"
+}
