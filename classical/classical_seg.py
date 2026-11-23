@@ -32,6 +32,9 @@ DEFAULT = dict(
     morph_kernel=5,          # 열림·닫힘 타원 커널
     fill_holes=True,
     component="largest",     # largest | center (개선: 테두리 제외 + 중심 가까운 것)
+    method="otsu",           # otsu(베이스라인) | kmeans(개선: 색 군집화)
+    k=3,                     # kmeans 군집 수
+    color="lab",             # kmeans 색 특징: lab(L,a,b) | ab(색만, 밝기 무시)
 )
 
 
@@ -82,8 +85,49 @@ def select_component(mask, mode):
     return np.where(labels == best, 255, 0).astype(np.uint8)
 
 
+def kmeans_mask(bgr, p):
+    """색 군집화로 병변 후보를 찾습니다 (학습 없음, 사진 한 장의 픽셀만 사용).
+
+    1) Lab 색공간으로 바꿔 픽셀을 색이 비슷한 k개 그룹으로 나눔
+    2) 각 그룹이 사진 가운데에 얼마나 모여 있는지 계산
+       - 피부: 사진 전체에 퍼져 있음
+       - 스티커·어두운 테두리: 가장자리에 몰려 있음
+       - 병변: 가운데에 몰려 있음  → '가운데 집중도'가 가장 높은 그룹 = 병변
+    """
+    if p["blur"] > 1:
+        bgr = cv2.GaussianBlur(bgr, (p["blur"], p["blur"]), 0)
+    lab = cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB).astype(np.float32)
+    feats = lab[:, :, 1:] if p["color"] == "ab" else lab
+    h, w = lab.shape[:2]
+    small = cv2.resize(feats, (w // 2, h // 2), interpolation=cv2.INTER_AREA)
+    X = small.reshape(-1, feats.shape[2])
+    cv2.setRNGSeed(42)                                   # 재현성: 같은 입력 → 같은 결과
+    crit = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 20, 1.0)
+    _, _, centers = cv2.kmeans(X, p["k"], None, crit, 3, cv2.KMEANS_PP_CENTERS)
+    # 전체 해상도 픽셀을 가장 가까운 중심에 배정
+    F = feats.reshape(-1, feats.shape[2])
+    labels = np.argmin(((F[:, None, :] - centers[None]) ** 2).sum(-1), 1).reshape(h, w)
+    # 가운데 집중도: 중심에서의 정규화 거리 평균이 작을수록 가운데에 모임
+    yy, xx = np.mgrid[:h, :w]
+    dist = np.hypot(xx - w / 2, yy - h / 2) / np.hypot(w / 2, h / 2)
+    score = [dist[labels == i].mean() if (labels == i).any() else 9 for i in range(p["k"])]
+    lesion = int(np.argmin(score))
+    return np.where(labels == lesion, 255, 0).astype(np.uint8)
+
+
 def segment(bgr, p, return_steps=False):
     steps = {}
+    if p.get("method") == "kmeans":
+        m = kmeans_mask(bgr, p)
+        steps["otsu"] = m.copy()          # 시각화 호환: '분할 직후' 칸에 군집 결과 표시
+        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (p["morph_kernel"], p["morph_kernel"]))
+        m = cv2.morphologyEx(m, cv2.MORPH_OPEN, k)
+        m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, k)
+        m = select_component(m, p["component"])
+        if p["fill_holes"]:
+            m = fill_holes(m)
+        steps["final"] = m
+        return (m, steps) if return_steps else m
     gray = to_channel(bgr, p["channel"])
     clean, hair = remove_hair(bgr, gray, p["hair_kernel"], p["hair_thresh"])
     gray = to_channel(clean, p["channel"])
@@ -153,8 +197,12 @@ def write_results(res, path):
 
 # ---------- CLI ----------
 def tune(args):
-    grid = dict(channel=["gray", "blue"], hair_kernel=[0, 9, 15], blur=[3, 5, 7],
-                morph_kernel=[3, 7, 11], component=["largest"] + (["center"] if args.improve else []))
+    if args.method == "kmeans":
+        grid = dict(method=["kmeans"], k=[2, 3, 4], color=["lab", "ab"], blur=[5],
+                    morph_kernel=[7, 11, 15], component=["largest", "center"], hair_kernel=[0])
+    else:
+        grid = dict(channel=["gray", "blue"], hair_kernel=[0, 9, 15], blur=[3, 5, 7],
+                    morph_kernel=[3, 7, 11], component=["largest"] + (["center"] if args.improve else []))
     best, log = None, []
     for combo in itertools.product(*grid.values()):
         p = {**DEFAULT, **dict(zip(grid, combo))}
@@ -164,7 +212,8 @@ def tune(args):
             best = (p, s)
         print(f"{combo} val Dice={s['dice_mean']:.4f} IoU={s['iou_mean']:.4f}")
     out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
-    name = "best_params_improved.json" if args.improve else "best_params.json"
+    name = ("best_params_kmeans.json" if args.method == "kmeans"
+            else "best_params_improved.json" if args.improve else "best_params.json")
     (out / name).write_text(json.dumps(best[0], indent=2, ensure_ascii=False))
     write_results(log, out / name.replace(".json", "_grid.csv"))
     print("best:", best[0], best[1])
@@ -186,6 +235,7 @@ if __name__ == "__main__":
     sub = ap.add_subparsers(dest="cmd", required=True)
     t = sub.add_parser("tune"); t.add_argument("--data", required=True)
     t.add_argument("--out", default="results/classical"); t.add_argument("--improve", action="store_true")
+    t.add_argument("--method", default="otsu", choices=["otsu", "kmeans"])
     e = sub.add_parser("eval"); e.add_argument("--data", required=True)
     e.add_argument("--split", default="val", choices=["val", "test"])
     e.add_argument("--params"); e.add_argument("--out", default="results/classical")
