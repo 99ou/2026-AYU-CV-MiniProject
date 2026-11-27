@@ -1,0 +1,8 @@
+-r ../data_preprocessing/requirements.txt
+
+# Install the CUDA 12.6 wheels first using the command in README.md.
+# PyTorch 2.15 wheels no longer support the GTX 1080 (Pascal).
+torch==2.14.0
+torchvision==0.29.0
+segmentation-models-pytorch==0.6.0
+matplotlib==3.11.2

@@ -43,4 +43,29 @@ python evaluate.py --data /데이터/ISIC2018_preprocessed_256 --split val --con
 
 학습과 개선 중에는 검증 세트 `val`을 사용하고, 모델과 파라미터를 확정한 후에만 `test`로 최종 평가합니다. 저장된 마스크만으로 실행하면 시간과 파라미터 수는 미측정으로 남습니다. 정확한 시간 비교는 세 방법을 같은 컴퓨터에서 실행해야 합니다.
 
-현재 학습된 딥러닝 가중치는 포함하지 않았습니다. 계획서의 SMP + ResNet34 구조를 지원하며, 실제 모델 구조가 달라졌으면 연결 코드를 맞춰야 합니다. `evaluation/VALIDATION.json`은 코드 검사 기록이며 실제 세 방법의 최종 성능표가 아닙니다.
+학습 가중치 파일은 Git 저장소에 포함하지 않습니다. DeepLabv3+의 학습된 `best.pt`는 담당자 PC에 별도 보관하고 있습니다. 공통 평가는 계획서의 SMP + ResNet34 구조를 지원하며, 실제 모델 구조가 달라졌으면 연결 코드를 맞춰야 합니다. `evaluation/VALIDATION.json`은 코드 검사 기록이며 실제 세 방법의 최종 성능표가 아닙니다.
+
+## DeepLabv3+ 기준 모델
+
+[DeepLabV3Plus/README.md](DeepLabV3Plus/README.md)에 실제 실험 결과, 학습 곡선, 가중치 정보와 설치·학습·추론 명령을 정리했습니다. 담당자는 이천주(`99ou`)입니다.
+
+- SMP DeepLabV3Plus + ImageNet ResNet34, BCE, Adam 1e-4, 배치 16, 40에폭
+- 공통 고정 분할과 데이터 로더 사용, 검증 Dice로 최적 모델 선택
+- 기본 데이터 경로: `datasets/ISIC2018_preprocessed_256`
+- 실제 학습은 `python DeepLabV3Plus/train.py --device cuda` 실행 시 시작
+- `--check`는 학습 없이 모델의 평가 모드 순전파만 검사
+- 모델 가중치와 실행 결과는 `DeepLabV3Plus/runs/`에 저장하며 Git에서 제외
+
+### 실제 학습 결과
+
+2026-11-27에 BCE 기준 모델의 **40에폭 학습을 완료**했습니다. 최고 검증 Dice를 기록한 **33에폭**의 가중치를 `best.pt`로 선택했습니다.
+
+| 검증 데이터 | 최적 에폭 | Dice 평균 | IoU 평균 | 실패 수: IoU < 0.65 |
+|---|---:|---:|---:|---:|
+| 고정 검증 300장 | **33** | **0.88174** | **0.81159** | **38 / 300** |
+
+![DeepLabv3+의 40에폭 학습·검증 손실과 검증 Dice·IoU](DeepLabV3Plus/experiments/baseline/curves.png)
+
+근거: [학습 기록](DeepLabV3Plus/experiments/baseline/history.csv), [완료·최적 에폭 요약](DeepLabV3Plus/experiments/baseline/summary.json). 이 수치는 검증 결과이며 테스트 성능과 CPU/GPU 추론 시간은 아직 별도 평가하지 않았습니다.
+
+학습 가중치는 로컬 `DeepLabV3Plus/runs/deeplabv3plus_bce/best.pt`에 있으며, 전체 학습 `state_dict`와 선택 에폭·검증 지표를 포함합니다. 파일 크기는 약 **85.76 MiB**입니다. GitHub에는 가중치를 포함하지 않으므로 필요한 팀원에게 별도로 전달합니다. 파일 해시와 사용 방법은 [DeepLabv3+ 상세 README](DeepLabV3Plus/README.md)에 있습니다.
