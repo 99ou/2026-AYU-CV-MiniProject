@@ -1,71 +1,92 @@
-# 2026-S2-CV-MiniProject
-2026년 2학기 안양대학교 컴퓨터비전 미니 프로젝트
+# DeepLabv3+ 피부 병변 분할
 
-## 피부 병변 분할 데이터 준비
+ISIC 2018 Task 1 기준 모델 · 담당: 이천주 (`99ou`)
 
-[data_preprocessing/README.txt](data_preprocessing/README.txt)에 설치, 데이터 다운로드 후 분할·전처리 재현, 모델 담당자의 로더 사용법을 정리했습니다.
+## 학습 코드 실행 방법
 
-- 데이터: ISIC 2018 Task 1 공식 학습 이미지와 정답 마스크 2,594쌍
-- 선정: 시드 42로 1,500쌍, 학습 900 / 검증 300 / 테스트 300
-- 전처리: RGB 256×256 PNG, 마스크 최근접 보간
-- 학습 로더: ImageNet 정규화, 학습 세트에만 이미지·마스크 동기화 증강
-- 원본 이미지, 정답 마스크, 모델 가중치는 저장소에 포함하지 않습니다.
+### 가상환경과 실행 환경
 
-### 시작하기
+| 항목 | 실제 학습 환경 |
+|---|---|
+| 운영체제 / GPU | Windows 11 / NVIDIA GeForce GTX 1080 8GB |
+| Python / 가상환경 | Python 3.12.10 / 저장소의 `.venv` |
+| PyTorch / torchvision | `2.14.0+cu126` / `0.29.0+cu126` |
+| CUDA / SMP | `12.6` / `segmentation-models-pytorch 0.6.0` |
+| NumPy / Pillow / matplotlib | `2.3.5` / `13.0.0` / `3.11.2` |
 
-```bash
-cd data_preprocessing
-python -m pip install -r requirements.txt
-python code/prepare_split.py --images /공식학습이미지폴더 --masks /공식학습마스크폴더 --output /새폴더/ISIC2018_split_seed42
-python code/preprocess.py --source /새폴더/ISIC2018_split_seed42 --output /새폴더/ISIC2018_preprocessed_256
+PowerShell에서 실행합니다. 현재 PC에는 가상환경과 패키지가 준비되어 있습니다. 새 환경에서는 다음 순서로 설치하며, 기존 `.venv`가 있으면 그대로 사용합니다. 가상환경을 따로 활성화할 필요는 없습니다.
+
+```powershell
+Set-Location E:\CV_SLD
+if (-not (Test-Path .\.venv\Scripts\python.exe)) {
+    py -3.12 -m venv .venv
+}
+.\.venv\Scripts\python.exe -m pip install torch==2.14.0 torchvision==0.29.0 --index-url https://download.pytorch.org/whl/cu126
+.\.venv\Scripts\python.exe -m pip install -r .\DeepLabV3Plus\requirements.txt
+.\.venv\Scripts\python.exe -m pip check
 ```
 
-경로는 각자의 실제 위치로 바꿉니다. 출력 폴더는 아직 존재하지 않는 위치를 지정합니다. 검증한 패키지 버전은 requirements 파일을 참고하세요.
+위 설치 조합은 GTX 1080에서 실제 학습에 사용한 환경입니다.
 
-검사 결과는 `data_preprocessing/*check*.json`, `data_audit.json` 및 `검토결과.txt`에 있습니다. 모델 연결 검사는 랜덤 초기화 모델의 CPU 배치 2 한 스텝이며 전체 학습이나 성능 평가 결과가 아닙니다.
+### 데이터와 학습 조건
 
-## 공통 평가
+기본 데이터 위치는 `E:\CV_SLD\datasets\ISIC2018_preprocessed_256`입니다. 팀의 고정 CSV와 256×256 이미지·마스크가 준비되어 있어야 합니다. 다른 위치의 데이터는 `--data`로 지정할 수 있습니다.
 
-[evaluation/README.md](evaluation/README.md)에 모델별 예측 준비와 실행 방법을 정리했습니다.
+| 항목 | 기본 설정 |
+|---|---|
+| 모델 | SMP DeepLabV3Plus + ImageNet 사전학습 ResNet34 |
+| 데이터 | 학습 900장 / 검증 300장; 테스트 300장은 학습·모델 선택에 사용하지 않음 |
+| 전처리·증강 | RGB 256×256, ImageNet 정규화, 학습 데이터만 뒤집기·90도 회전 |
+| 학습 | BCEWithLogitsLoss, Adam `1e-4`, 배치 16, 40에폭, 시드 42 |
+| 정밀도·작업자 | FP32 / DataLoader 작업자 2 |
+| 모델 선택 | 검증 이미지별 평균 Dice가 가장 높은 에폭 |
 
-- `evaluate.py`: 동일한 300장에 대한 IoU·Dice 평균/표준편차, 실패 수, 성공·실패 비교 그림
-- `benchmark.py`: 같은 CPU에서 추론 시간 측정, 모델 파라미터 수 기록 및 예측 저장
-- `compare_improvement.py`: 같은 이미지에서 개선 전후 성능과 실패 수 비교
-- `config.masks_only.example.json`: 저장된 예측 마스크만으로 평가할 때 사용
-- `config.example.json`: 공통 측정 코드의 시간·파라미터 수까지 함께 비교할 때 사용
+### 실행 순서
 
-```bash
-cd evaluation
-python -m pip install -r requirements.txt
-# 설정 예시를 config.json으로 복사한 뒤 세 방법의 예측 폴더 경로를 수정하세요.
-python evaluate.py --data /데이터/ISIC2018_preprocessed_256 --split val --config config.json --output results/val_v1
-```
+1. GPU와 모델 연결을 확인합니다. 이 명령은 학습 없이 평가 모드 순전파만 실행합니다.
 
-학습과 개선 중에는 검증 세트 `val`을 사용하고, 모델과 파라미터를 확정한 후에만 `test`로 최종 평가합니다. 저장된 마스크만으로 실행하면 시간과 파라미터 수는 미측정으로 남습니다. 정확한 시간 비교는 세 방법을 같은 컴퓨터에서 실행해야 합니다.
+   ```powershell
+   .\.venv\Scripts\python.exe .\DeepLabV3Plus\train.py --check --device cuda
+   ```
 
-학습 가중치 파일은 Git 저장소에 포함하지 않습니다. DeepLabv3+의 학습된 `best.pt`는 담당자 PC에 별도 보관하고 있습니다. 공통 평가는 계획서의 SMP + ResNet34 구조를 지원하며, 실제 모델 구조가 달라졌으면 연결 코드를 맞춰야 합니다. `evaluation/VALIDATION.json`은 코드 검사 기록이며 실제 세 방법의 최종 성능표가 아닙니다.
+2. [학습 코드](DeepLabV3Plus/train.py)를 실행합니다. 아래 명령은 기존 기준 실험을 보존하기 위해 새 출력 폴더를 사용합니다.
 
-## DeepLabv3+ 기준 모델
+   ```powershell
+   .\.venv\Scripts\python.exe .\DeepLabV3Plus\train.py --device cuda --output .\DeepLabV3Plus\runs\deeplabv3plus_bce_run2
+   ```
 
-[DeepLabV3Plus/README.md](DeepLabV3Plus/README.md)에 실제 실험 결과, 학습 곡선, 가중치 정보와 설치·학습·추론 명령을 정리했습니다. 담당자는 이천주(`99ou`)입니다.
+   첫 실행에서는 ImageNet 가중치를 다운로드할 수 있습니다. 출력 폴더가 이미 있으면 다른 `--output` 이름을 지정합니다. Windows DataLoader 오류가 나면 `--workers 0`을 추가할 수 있습니다.
 
-- SMP DeepLabV3Plus + ImageNet ResNet34, BCE, Adam 1e-4, 배치 16, 40에폭
-- 공통 고정 분할과 데이터 로더 사용, 검증 Dice로 최적 모델 선택
-- 기본 데이터 경로: `datasets/ISIC2018_preprocessed_256`
-- 실제 학습은 `python DeepLabV3Plus/train.py --device cuda` 실행 시 시작
-- `--check`는 학습 없이 모델의 평가 모드 순전파만 검사
-- 모델 가중치와 실행 결과는 `DeepLabV3Plus/runs/`에 저장하며 Git에서 제외
+3. 첫 에폭 완료 후 별도 PowerShell에서 기록을 확인합니다.
 
-### 실제 학습 결과
+   ```powershell
+   Get-Content E:\CV_SLD\DeepLabV3Plus\runs\deeplabv3plus_bce_run2\history.csv -Tail 5
+   ```
 
-2026-11-27에 BCE 기준 모델의 **40에폭 학습을 완료**했습니다. 최고 검증 Dice를 기록한 **33에폭**의 가중치를 `best.pt`로 선택했습니다.
+지정한 출력 폴더에 `best.pt`, `history.csv`, `curves.png`, `summary.json`, `config.json`, `environment.json`이 저장됩니다. 학습을 중단하면 완료된 에폭의 기록과 최적 가중치는 남지만, 이어 학습하는 기능은 없습니다.
 
-| 검증 데이터 | 최적 에폭 | Dice 평균 | IoU 평균 | 실패 수: IoU < 0.65 |
-|---|---:|---:|---:|---:|
-| 고정 검증 300장 | **33** | **0.88174** | **0.81159** | **38 / 300** |
+## 학습 결과
 
-![DeepLabv3+의 40에폭 학습·검증 손실과 검증 Dice·IoU](DeepLabV3Plus/experiments/baseline/curves.png)
+2026-11-27에 기준 실험 `deeplabv3plus_bce`의 **40에폭 학습을 완료**했습니다. 아래 결과는 기존 기준 실험의 기록이며, 위 재실행 예시의 `deeplabv3plus_bce_run2`와 구분합니다.
 
-근거: [학습 기록](DeepLabV3Plus/experiments/baseline/history.csv), [완료·최적 에폭 요약](DeepLabV3Plus/experiments/baseline/summary.json). 이 수치는 검증 결과이며 테스트 성능과 CPU/GPU 추론 시간은 아직 별도 평가하지 않았습니다.
+| 항목 | 최적 체크포인트 | 마지막 에폭 |
+|---|---:|---:|
+| 에폭 | **33** | 40 |
+| 학습 BCE | 0.05284 | 0.05620 |
+| 검증 BCE | 0.14568 | 0.15356 |
+| 검증 Dice 평균 | **0.88174** | 0.87503 |
+| 검증 IoU 평균 | **0.81159** | 0.80431 |
+| 실패 수: IoU < 0.65 | **38 / 300** | 43 / 300 |
 
-학습 가중치는 로컬 `DeepLabV3Plus/runs/deeplabv3plus_bce/best.pt`에 있으며, 전체 학습 `state_dict`와 선택 에폭·검증 지표를 포함합니다. 파일 크기는 약 **85.76 MiB**입니다. GitHub에는 가중치를 포함하지 않으므로 필요한 팀원에게 별도로 전달합니다. 파일 해시와 사용 방법은 [DeepLabv3+ 상세 README](DeepLabV3Plus/README.md)에 있습니다.
+단일 시드 42 실험의 검증 300장에 대한 이미지별 평균입니다. 테스트 성능과 추론 시간은 아직 별도 평가하지 않았습니다. 전체 및 학습 가능 파라미터 수는 각각 **22,437,457개**입니다.
+
+![DeepLabv3+ 40에폭 학습 곡선: 왼쪽은 학습·검증 BCE, 오른쪽은 검증 Dice·IoU](DeepLabV3Plus/experiments/baseline/curves.png)
+
+기록: [history.csv](DeepLabV3Plus/experiments/baseline/history.csv) · [summary.json](DeepLabV3Plus/experiments/baseline/summary.json)
+
+### 학습 가중치
+
+- 기준 실험의 가중치: `DeepLabV3Plus/runs/deeplabv3plus_bce/best.pt` (약 **85.76 MiB**).
+- 검증 Dice가 가장 높은 **33에폭**의 전체 학습 `state_dict`와 에폭·검증 지표를 포함합니다.
+- 파일은 로컬에 보관하며 Git에는 포함하지 않습니다. 필요한 팀원에게 별도로 전달합니다.
+- 추론에 사용할 수 있으며, 옵티마이저 상태가 없어 중단된 학습을 그대로 재개하는 용도는 아닙니다.
