@@ -134,26 +134,48 @@ def save_checkpoint(path, model, epoch, metrics):
     temporary.replace(path)
 
 
-def plot_curves(rows, path):
+def plot_curves(rows, path, *, reference_rows=None):
+    """U-Net과 같은 손실/Dice 구성. 비교용 그림에는 참조 실험의 축을 적용한다."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    epochs = [row["epoch"] for row in rows]
+    def draw(axes, records):
+        epochs = [r["epoch"] for r in records]
+        axes[0].plot(epochs, [r["train_loss"] for r in records], label="train loss")
+        axes[0].plot(epochs, [r["val_loss"] for r in records], label="val loss")
+        axes[1].plot(epochs, [r["val_dice"] for r in records], label="val Dice")
+        for axis, title, location in zip(axes, ("Loss", "Validation Dice"), ("upper right", "upper left")):
+            axis.set_xlabel("epoch")
+            axis.set_title(title)
+            axis.legend(loc=location)
+            axis.grid(alpha=0.3)
+
     fig, axes = plt.subplots(1, 2, figsize=(12, 4))
-    axes[0].plot(epochs, [r["train_loss"] for r in rows], label="train BCE")
-    axes[0].plot(epochs, [r["val_loss"] for r in rows], label="val BCE")
-    axes[1].plot(epochs, [r["val_dice"] for r in rows], label="val Dice")
-    axes[1].plot(epochs, [r["val_iou"] for r in rows], label="val IoU")
-    for axis in axes:
-        axis.set_xlabel("epoch")
-        axis.legend()
-        axis.grid(alpha=0.3)
-    fig.tight_layout()
-    temporary = path.with_name(path.name + ".tmp")
-    fig.savefig(temporary, format="png", dpi=120)
-    plt.close(fig)
-    temporary.replace(path)
+    try:
+        draw(axes, rows)
+        if reference_rows is not None:
+            ref_fig, ref_axes = plt.subplots(1, 2, figsize=(12, 4))
+            try:
+                draw(ref_axes, reference_rows)
+                for axis, ref_axis in zip(axes, ref_axes):
+                    xlim, ylim = ref_axis.get_xlim(), ref_axis.get_ylim()
+                    for line in axis.lines:
+                        if (min(line.get_xdata()) < xlim[0] or max(line.get_xdata()) > xlim[1]
+                                or min(line.get_ydata()) < ylim[0] or max(line.get_ydata()) > ylim[1]):
+                            raise ValueError("Reference axes would hide data; use a wider comparison range.")
+                    axis.set_xlim(xlim)
+                    axis.set_ylim(ylim)
+            finally:
+                plt.close(ref_fig)
+        limits = [{"x": list(axis.get_xlim()), "y": list(axis.get_ylim())} for axis in axes]
+        fig.tight_layout()
+        temporary = path.with_name(path.name + ".tmp")
+        fig.savefig(temporary, format="png", dpi=100)
+        temporary.replace(path)
+        return limits
+    finally:
+        plt.close(fig)
 
 
 def main(argv=None):
