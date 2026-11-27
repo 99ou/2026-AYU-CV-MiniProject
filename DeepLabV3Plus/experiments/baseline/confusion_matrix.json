@@ -1,0 +1,81 @@
+{
+  "split": "val",
+  "images": 300,
+  "image_size": [
+    256,
+    256
+  ],
+  "total_pixels": 19660800,
+  "classes": [
+    "background",
+    "lesion"
+  ],
+  "row_axis": "ground_truth",
+  "column_axis": "prediction",
+  "matrix_layout": [
+    [
+      "TN",
+      "FP"
+    ],
+    [
+      "FN",
+      "TP"
+    ]
+  ],
+  "counts": [
+    [
+      14671032,
+      561998
+    ],
+    [
+      394257,
+      4033513
+    ]
+  ],
+  "row_normalized": [
+    [
+      0.9631066176591263,
+      0.03689338234087375
+    ],
+    [
+      0.08904188790293985,
+      0.9109581120970601
+    ]
+  ],
+  "threshold": 0.5,
+  "operator": ">=",
+  "aggregation": "Sum of pixel counts across all validation images; not image classification.",
+  "checkpoint": {
+    "filename": "best.pt",
+    "epoch": 33,
+    "architecture": "deeplabv3plus",
+    "encoder": "resnet34",
+    "checkpoint_sha256": "c270168ad6860cbc12635fbba31ffb7b8fc3b5069f46158f22a44e94d88850c9",
+    "frozen_encoder": false
+  },
+  "data_hash": "27fa3349c15d8f410dba30f349c5e4ad2523f6d0d59833fd68dc37972b6fe567",
+  "cohort_hash": "60b4af683a0b126cc030acb205d3456536d5cd7c9ed90543c00c19f26786b51c",
+  "device": "cuda",
+  "batch_size": 1,
+  "versions": {
+    "torch": "2.14.0+cu126",
+    "numpy": "2.3.5"
+  },
+  "mean_per_image_metrics": {
+    "val_dice": 0.881735621344997,
+    "val_iou": 0.8115872444363966,
+    "val_failure_count": 38
+  },
+  "checkpoint_recorded_metrics": {
+    "val_dice": 0.881735621344997,
+    "val_iou": 0.8115872444363966,
+    "val_failure_count": 38
+  },
+  "difference_from_checkpoint_record": {
+    "val_dice": 0.0,
+    "val_iou": 0.0,
+    "val_failure_count": 0
+  },
+  "note": "Per-image means are separate from the pooled pixel matrix. Batch-1 inference can differ slightly from batch-16 training validation near the threshold.",
+  "training_executed": false
+}

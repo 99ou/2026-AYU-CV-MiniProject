@@ -37,10 +37,10 @@ if (-not (Test-Path -LiteralPath $pythonExe)) {
 
 ### 데이터와 학습 조건
 
-기본 데이터 위치는 저장소 안의 `datasets/ISIC2018_preprocessed_256`입니다. 팀의 고정 CSV와 256×256 이미지·마스크가 준비되어 있어야 합니다. 아래처럼 데이터 경로를 설정합니다. 데이터가 저장소 밖에 있으면 오른쪽의 `Join-Path ...` 대신 자신의 전처리 폴더 전체 경로를 따옴표로 감싸 지정하면 됩니다.
+팀의 고정 CSV와 256×256 이미지·마스크가 들어 있는 전처리 폴더를 준비합니다. 다음 명령의 입력창에 각자 사용하는 폴더의 전체 경로를 입력합니다. 공백이 포함되어 있어도 따옴표를 덧붙일 필요는 없습니다.
 
 ```powershell
-$dataRoot = Join-Path $projectRoot 'datasets\ISIC2018_preprocessed_256'
+$dataRoot = Read-Host '팀 전처리 데이터 폴더의 전체 경로를 입력하세요'
 ```
 
 | 항목 | 기본 설정 |
@@ -94,9 +94,15 @@ $dataRoot = Join-Path $projectRoot 'datasets\ISIC2018_preprocessed_256'
 
 ![DeepLabv3+ 40에폭 학습 곡선: 왼쪽은 학습·검증 손실, 오른쪽은 검증 Dice](DeepLabV3Plus/experiments/baseline/curves.png)
 
-공유용 그래프는 [U-Net 기준 실험](https://github.com/99ou/2026-AYU-CV-MiniProject/blob/c1911ca9e2e35d4b130c10a47075dac0c1f2a7d6/U-Net/runs/unet_bce/history.csv)과 같은 손실·Dice 구성과 축 범위로 맞췄습니다. [그래프 재생성 코드](DeepLabV3Plus/plot_history.py)로 기존 CSV에서 다시 그렸으며, IoU 수치는 CSV와 위 결과표에 유지했습니다. 학습 중 그래프는 자동 축 범위를 사용하고, 이 공유용 그림에는 U-Net 기록을 참조 축으로 지정했습니다.
-
 기록: [history.csv](DeepLabV3Plus/experiments/baseline/history.csv) · [summary.json](DeepLabV3Plus/experiments/baseline/summary.json)
+
+### Confusion matrix
+
+33에폭 가중치로 검증 300장(256×256)을 추론하고 `sigmoid >= 0.5`로 이진화한 **픽셀 단위** 혼동 행렬이며, 테스트 결과는 아닙니다. 행은 정답, 열은 예측(배경 0 / 병변 1)이고, 왼쪽은 픽셀 수, 오른쪽은 각 정답 클래스 안에서의 비율입니다.
+
+![검증 세트의 픽셀 단위 혼동 행렬: 왼쪽은 픽셀 수, 오른쪽은 정답 클래스별 비율](DeepLabV3Plus/experiments/baseline/confusion_matrix.png)
+
+기록: [confusion_matrix.json](DeepLabV3Plus/experiments/baseline/confusion_matrix.json)
 
 ### 학습 가중치
 
