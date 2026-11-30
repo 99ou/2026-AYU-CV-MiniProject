@@ -18,6 +18,7 @@ U-Net, DeepLabv3+와 같은 테스트셋에서 비교하기 위한 기준점 역
 | `compare_methods.py` | 기본값·베이스라인·K-means·하이브리드를 같은 사진에 나란히 그려 비교 |
 | `ablation.py` | 하이브리드 이후 추가 개선 시도(CLAHE, GrabCut 등)를 한 번에 비교해 표로 저장 |
 | `requirements.txt` | 필요한 패키지 (`opencv-python`, `numpy`) |
+| `params/` | 검증셋에서 확정한 파라미터 (`best_params.json` 베이스라인, `best_params_kmeans.json`, `best_params_hybrid.json` 최종). 팀 공통 평가에 그대로 넣어 씀 |
 
 ## 결과 요약 (검증셋 val 300장)
 
@@ -245,14 +246,35 @@ python compare_methods.py --data /데이터/ISIC2018_preprocessed_256 \
 python ablation.py --data /데이터/ISIC2018_preprocessed_256 \
     --params results/classical/best_params_hybrid.json --out results/classical
 
-# 5) 테스트셋 1회 평가 + 예측 마스크 저장 (마지막에 한 번만)
-python classical_seg.py eval --data /데이터/ISIC2018_preprocessed_256 --split test \
-    --params results/classical/best_params.json --out results/classical --save-masks
-python classical_seg.py eval --data /데이터/ISIC2018_preprocessed_256 --split test \
-    --params results/classical/best_params_hybrid.json --out results/classical --save-masks
+# 5) (개인 확인용) 이 폴더의 eval로 점수 보기
+python classical_seg.py eval --data /데이터/ISIC2018_preprocessed_256 --split val \
+    --params params/best_params_hybrid.json --out results/classical
 ```
 
 Windows에서는 줄 끝의 `\` 없이 한 줄로 쓰고, 경로는 `C:\data\ISIC2018_preprocessed_256`처럼 바꿉니다.
+
+### 팀 공통 평가에 넣기 (`main` 브랜치의 `evaluation/`)
+
+최종 비교표·처리 시간·비교 그림은 팀 공통 평가 코드로 만듭니다. `evaluation/benchmark.py`가 이 폴더의
+`classical_seg.py`를 직접 불러 `segment()`를 실행하고, 같은 조건(CPU 스레드 1, 준비 실행 10회, 이미지별 3회 평균)으로
+시간을 재면서 예측 마스크(`{image_id}_pred.png`)도 저장합니다. 그래서 고전 기법은 **코드와 `params/` 파일만 있으면**
+누구의 컴퓨터에서든 같은 예측을 다시 만들 수 있습니다.
+
+```bash
+cd evaluation
+# 베이스라인(개선 전)과 하이브리드(개선 후)를 각각 실행. 검증셋에서 먼저 확인하고, 확정 후 --split test로 1회
+python benchmark.py --data /데이터/ISIC2018_preprocessed_256 --split val --kind classical \
+    --classical-module ../classical/classical_seg.py --params ../classical/params/best_params.json \
+    --device cpu --output runs/classical_baseline_val
+python benchmark.py --data /데이터/ISIC2018_preprocessed_256 --split val --kind classical \
+    --classical-module ../classical/classical_seg.py --params ../classical/params/best_params_hybrid.json \
+    --device cpu --output runs/classical_hybrid_val
+```
+
+- 공통 평가는 `params` 파일에 `DEFAULT`에 없는 키가 있으면 오류를 냅니다. 그래서 하이브리드용 키(`switch_area`, `otsu`, `kmeans`)를
+  `DEFAULT`에 선언해 두었습니다.
+- 위 두 명령의 결과로 공통 `compare_improvement.py`를 돌리면 개선 전·후(이미지별 변화, 해결된 실패, 새로 생긴 실패)를 같은 기준으로 비교할 수 있습니다.
+- 공통 평가의 지표 정의(이미지별 IoU·Dice 평균, 둘 다 비면 1, IoU<0.65 실패, 표준편차 ddof=0)는 이 폴더의 `iou_dice()`와 같습니다.
 
 ### 결과 파일 (`results/`, 저장소에는 올리지 않음)
 
@@ -290,9 +312,9 @@ Windows에서는 줄 끝의 `\` 없이 한 줄로 쓰고, 경로는 `C:\data\ISI
 - OpenCV는 이미지를 BGR 순서로 읽습니다. 코드의 `blue` 채널은 `bgr[:, :, 0]`입니다.
 
 ## 다음에 할 일
+- [ ] 팀 공통 평가(`evaluation/benchmark.py`)로 val에서 베이스라인·하이브리드 실행해 이 README 수치와 같은지 확인
 - [ ] 테스트셋 1회 평가 (베이스라인, 하이브리드) 후 [6] 표 채우기
-- [ ] `failure_table.csv`의 `manual_cause`를 그림을 보고 채워 원인별 개수 확정 (특히 털)
-- [ ] 팀 공통 IoU·Dice 평가 코드가 들어오면 결과가 같은지 맞춰 보기
+- [ ] 공통 `annotation_template.csv`(털·저대비·그림자·작은 병변)를 그림을 보고 채우기. `failure_table.csv`의 자동 원인 후보를 참고
 - [ ] U-Net, DeepLabv3+ 결과와 한 표로 합치고, 비교 그림(원본/정답/고전/U-Net/DeepLabv3+)에 고전 기법 예측 넣기
 
 ## 생성형 AI 사용 기록
