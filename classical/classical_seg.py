@@ -42,6 +42,10 @@ DEFAULT = dict(
     method="otsu",           # otsu(베이스라인) | kmeans(개선: 색 군집화)
     k=3,                     # kmeans 군집 수
     color="lab",             # kmeans 색 특징: lab(L,a,b) | ab(색만, 밝기 무시)
+    # hybrid 전용. 팀 공통 평가(evaluation/benchmark.py)는 DEFAULT에 없는 키를 거부하므로 여기 선언해 둠
+    switch_area=0.0,         # Otsu 결과가 테두리에 닿고 이 면적 비율보다 크면 K-means로 교체
+    otsu=None,               # hybrid의 Otsu 쪽 파라미터 (dict)
+    kmeans=None,             # hybrid의 K-means 쪽 파라미터 (dict)
 )
 
 
@@ -159,10 +163,11 @@ def segment(bgr, p, return_steps=False):
     if p.get("method") == "hybrid":
         # 개선안: 평소엔 Otsu. Otsu 결과가 테두리에 닿고 일정 면적보다 크면
         # (스티커·어두운 테두리를 잡았을 가능성) K-means 결과로 교체
-        m, steps = segment(bgr, p["otsu"], return_steps=True)
+        # 빠진 값은 기본값으로 채워서 사용 (json을 load_params 없이 바로 넣어도 동작하게)
+        m, steps = segment(bgr, {**DEFAULT, **p["otsu"]}, return_steps=True)
         steps["used"] = "otsu"
         if touches_border(m) and (m > 0).mean() > p["switch_area"]:
-            m, steps = segment(bgr, p["kmeans"], return_steps=True)
+            m, steps = segment(bgr, {**DEFAULT, **p["kmeans"]}, return_steps=True)
             steps["used"] = "kmeans"
         return (m, steps) if return_steps else m
     if p.get("method") == "kmeans":
