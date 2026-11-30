@@ -1,0 +1,10 @@
+{
+  "method": "otsu",
+  "channel": "blue",
+  "hair_kernel": 0,
+  "hair_thresh": 10,
+  "blur": 7,
+  "morph_kernel": 11,
+  "fill_holes": true,
+  "component": "largest"
+}
