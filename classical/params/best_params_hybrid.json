@@ -1,0 +1,23 @@
+{
+  "method": "hybrid",
+  "switch_area": 0.0,
+  "otsu": {
+    "method": "otsu",
+    "channel": "blue",
+    "hair_kernel": 0,
+    "hair_thresh": 10,
+    "blur": 7,
+    "morph_kernel": 11,
+    "fill_holes": true,
+    "component": "largest"
+  },
+  "kmeans": {
+    "method": "kmeans",
+    "k": 3,
+    "color": "ab",
+    "blur": 5,
+    "morph_kernel": 7,
+    "fill_holes": true,
+    "component": "largest"
+  }
+}
