@@ -7,6 +7,12 @@ from PIL import Image
 MEAN=np.array([0.485,0.456,0.406],dtype=np.float32)
 STD=np.array([0.229,0.224,0.225],dtype=np.float32)
 
+def augmentation_settings(seed, epoch, index):
+    """Draw the paired transform for one training sample in one epoch."""
+    rng = np.random.default_rng(np.random.SeedSequence([seed, epoch, int(index)]))
+    return dict(horizontal=rng.random() < 0.5, vertical=rng.random() < 0.5,
+                quarter_turns=int(rng.integers(0, 4)))
+
 def transform_pair(image,mask,*,horizontal=False,vertical=False,quarter_turns=0):
     """Identical lossless geometry for RGB image HWC and binary mask HW."""
     if horizontal: image,mask=np.flip(image,1),np.flip(mask,1)
@@ -43,8 +49,7 @@ class ISICDataset:
         if image.shape!=(256,256,3) or mask.shape!=(256,256): raise ValueError('Unexpected image size')
         if not np.isin(mask,[0,255]).all(): raise ValueError('Mask must contain only 0/255')
         if self.augment:
-            rng=np.random.default_rng(np.random.SeedSequence([self.seed,self.epoch,int(index)]))
-            image,mask=transform_pair(image,mask,horizontal=rng.random()<0.5,vertical=rng.random()<0.5,quarter_turns=int(rng.integers(0,4)))
+            image,mask=transform_pair(image,mask,**augmentation_settings(self.seed,self.epoch,index))
         # float32 CHW image; float32 1HW mask for binary segmentation.
         image=(image.astype(np.float32)/255.0-MEAN)/STD
         image=np.ascontiguousarray(image.transpose(2,0,1))

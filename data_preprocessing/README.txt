@@ -7,6 +7,7 @@ ISIC 2018 팀 공통 데이터 코드 공유본
 1. 구성
 code/prepare_split.py: 공식 학습 데이터에서 시드 42 분할 재현
 code/preprocess.py: 원본 분할을 256x256 PNG로 변환
+code/report_preprocessing.py: 실제 분할 통계와 학습 증강 단계 그림·횟수 생성
 code/dataset.py: 딥러닝 공통 로더
 code/common.py: 목록·경로 검사
 code/verify_preprocessing.py: 원본 대비 전처리 결과 전체 검사
@@ -44,7 +45,8 @@ python code/preprocess.py --source /새폴더/ISIC2018_split_seed42 --output /�
 마스크: L uint8 배경 0 / 병변 255, 256x256 PNG, 최근접 보간.
 직접 정사각형으로 resize하여 원본 비율은 달라질 수 있습니다. 이미지와 마스크에 같은 좌표 변환을 적용했습니다.
 파일 자체에는 ImageNet 정규화·증강·털 제거를 적용하지 않습니다.
-고전 기법 담당자는 PNG를 직접 읽어 털 제거/Otsu 등을 적용합니다.
+고전 기법은 PNG를 읽고 classical 브랜치에서 확정한 설정으로 분할합니다.
+공통 평가에서 Otsu와 하이브리드 설정을 사용하는 방법은 evaluation/README.md를 참고하세요.
 OpenCV로 읽으면 BGR이므로 RGB 처리 코드와 혼동하지 마세요.
 
 6. 딥러닝 공통 로더
@@ -78,7 +80,7 @@ val_loader = DataLoader(val_ds, batch_size=16, shuffle=False, num_workers=0)
 # encoder_name='resnet34', encoder_weights='imagenet', classes=1, activation=None
 # 원래 계획의 BCE 손실을 로짓에 안정적으로 적용하는 BCEWithLogitsLoss를 사용합니다.
 criterion = torch.nn.BCEWithLogitsLoss()
-for epoch in range(40):
+for epoch in range(1, 41):
     train_ds.set_epoch(epoch)
     model.train()
     for batch in train_loader:
@@ -103,10 +105,26 @@ python code/verify_preprocessing.py --raw /원본분할폴더 --processed /전�
 python code/check_training.py --data /전처리폴더 --report training_check.json
 두 번째 검사는 train/val 연결만 검사하며 모델 성능 실험이 아닙니다.
 랜덤 초기화 모델의 CPU 배치 2 한 스텝으로 실행합니다. 사전학습 가중치 다운로드, GPU 배치 16 메모리, 40에폭 완주, 성능은 별도 확인해야 합니다.
-최종 평가에는 세 방법의 IoU/Dice, CPU 처리 시간, 모델 파라미터 수 등이 필요하며 공통 평가 코드는 아직 별도 작업입니다.
-원본 전처리 포함 시간을 측정하려면 원본 분할 데이터를 사용하세요. 이미 변환된 PNG를 쓰면 resize 시간이 빠집니다.
+세 방법의 IoU/Dice, CPU 처리 시간, 모델 파라미터 수 비교는 저장소의 evaluation/README.md를 참고하세요.
+공통 처리 시간은 준비된 256×256 이미지에서 마스크를 만들 때까지 측정합니다. 공통 크기 변환과 파일 입출력은 측정 범위에서 제외합니다.
 
-9. 출처와 공유
+9. 전처리 통계와 증강 과정 출력
+기존 전처리 데이터에서도 이 단계만 실행할 수 있습니다. 위 설치 항목의 requirements.txt만 필요합니다.
+공유본 폴더에서 아래 경로를 실제 위치로 바꿔 실행하세요. 출력은 새 폴더를 지정합니다.
+
+python code/report_preprocessing.py --data /전처리폴더 --output /새폴더/ISIC2018_preprocessing_report --seed 42 --epochs 40
+
+report.md: 보고용 요약과 증강 그림
+split_statistics.csv: 분할별 쌍 수, 원본·변환 해상도, 병변·배경 픽셀 비율
+augmentation_by_epoch.csv: 학습 에폭별 좌우·상하 뒤집기와 각 회전각 선택 횟수
+augmentation_example.png: 동일한 학습 이미지와 마스크의 좌우 뒤집기 → 상하 뒤집기 → 회전 과정
+
+횟수는 공통 로더와 같은 변환 선택을 시드 42, 1~40에폭으로 재현한 통계입니다.
+36,000회는 학습 900장을 40에폭 동안 조회할 때의 횟수입니다. 한 번 조회할 때 여러 변환이 함께 적용될 수 있습니다.
+실제 학습에 사용한 시드·에폭 수가 다르면 옵션에 반영하세요.
+보고서에 포함된 이미지(augmentation_example.png)는 로컬에서 확인하세요.
+
+10. 출처와 공유
 데이터: https://challenge.isic-archive.com/data/ 의 2018 Task 1
 정규화: https://smp.readthedocs.io/en/v0.5.0/quickstart.html
 사용 전 데이터 라이선스와 인용 요청을 확인하고 보고서에 반영하세요.
