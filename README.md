@@ -24,4 +24,23 @@ python code/preprocess.py --source /새폴더/ISIC2018_split_seed42 --output /�
 
 검사 결과는 `data_preprocessing/*check*.json`, `data_audit.json` 및 `검토결과.txt`에 있습니다. 모델 연결 검사는 랜덤 초기화 모델의 CPU 배치 2 한 스텝이며 전체 학습이나 성능 평가 결과가 아닙니다.
 
-공통 IoU·Dice 평가 코드는 아직 포함하지 않았습니다. 각 방법의 구현이 준비된 뒤 추가할 예정입니다.
+## 공통 평가
+
+[evaluation/README.md](evaluation/README.md)에 모델별 예측 준비와 실행 방법을 정리했습니다.
+
+- `evaluate.py`: 동일한 300장에 대한 IoU·Dice 평균/표준편차, 실패 수, 성공·실패 비교 그림
+- `benchmark.py`: 같은 CPU에서 추론 시간 측정, 모델 파라미터 수 기록 및 예측 저장
+- `compare_improvement.py`: 같은 이미지에서 개선 전후 성능과 실패 수 비교
+- `config.masks_only.example.json`: 저장된 예측 마스크만으로 평가할 때 사용
+- `config.example.json`: 공통 측정 코드의 시간·파라미터 수까지 함께 비교할 때 사용
+
+```bash
+cd evaluation
+python -m pip install -r requirements.txt
+# 설정 예시를 config.json으로 복사한 뒤 세 방법의 예측 폴더 경로를 수정하세요.
+python evaluate.py --data /데이터/ISIC2018_preprocessed_256 --split val --config config.json --output results/val_v1
+```
+
+학습과 개선 중에는 검증 세트 `val`을 사용하고, 모델과 파라미터를 확정한 후에만 `test`로 최종 평가합니다. 저장된 마스크만으로 실행하면 시간과 파라미터 수는 미측정으로 남습니다. 정확한 시간 비교는 세 방법을 같은 컴퓨터에서 실행해야 합니다.
+
+현재 학습된 딥러닝 가중치는 포함하지 않았습니다. 계획서의 SMP + ResNet34 구조를 지원하며, 실제 모델 구조가 달라졌으면 연결 코드를 맞춰야 합니다. `evaluation/VALIDATION.json`은 코드 검사 기록이며 실제 세 방법의 최종 성능표가 아닙니다.
