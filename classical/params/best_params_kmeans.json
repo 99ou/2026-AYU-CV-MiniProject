@@ -1,0 +1,9 @@
+{
+  "method": "kmeans",
+  "k": 3,
+  "color": "ab",
+  "blur": 5,
+  "morph_kernel": 7,
+  "fill_holes": true,
+  "component": "largest"
+}
