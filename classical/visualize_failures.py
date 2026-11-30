@@ -28,7 +28,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from classical_seg import DEFAULT, iou_dice, load_rows, segment
+from classical_seg import DEFAULT, iou_dice, load_params, load_rows, segment
 
 GREEN, RED, WHITE, BLACK = (0, 200, 0), (0, 0, 255), (255, 255, 255), (0, 0, 0)
 
@@ -93,7 +93,11 @@ def overlay(bgr, mask, color):
 
 
 def label(img, text, y=18, scale=0.5):
-    cv2.putText(img, text, (5, y), cv2.FONT_HERSHEY_SIMPLEX, scale, BLACK, 3, cv2.LINE_AA)
+    """글자 뒤에 진한 띠를 깔고 흰 글씨를 씁니다 (테두리 없이, 어떤 배경에서도 잘 보이게)."""
+    (tw, th), base = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, 1)
+    x0, y0, x1, y1 = 0, max(y - th - 6, 0), min(tw + 10, img.shape[1]), min(y + base + 2, img.shape[0])
+    roi = img[y0:y1, x0:x1]
+    img[y0:y1, x0:x1] = (roi * 0.3).astype(img.dtype)
     cv2.putText(img, text, (5, y), cv2.FONT_HERSHEY_SIMPLEX, scale, WHITE, 1, cv2.LINE_AA)
     return img
 
@@ -121,7 +125,7 @@ def main():
     ap.add_argument("--per-sheet", type=int, default=12)
     a = ap.parse_args()
 
-    p = {**DEFAULT, **json.loads(Path(a.params).read_text())} if a.params else DEFAULT
+    p = load_params(a.params) if a.params else DEFAULT
     data, out = Path(a.data), Path(a.out)
     (out / "panels").mkdir(parents=True, exist_ok=True)
 
@@ -139,7 +143,8 @@ def main():
                    **{k: round(float(v), 4) if not isinstance(v, bool) else int(v) for k, v in f.items()})
         records.append(rec)
         if iou < a.fail_iou:
-            info = f"{r['image_id']}  IoU={iou:.2f}  [{cause}]"
+            used = f"  used={steps['used']}" if "used" in steps else ""
+            info = f"{r['image_id']}  IoU={iou:.2f}  [{cause}]{used}"
             img = panel(bgr, gt, pred, steps["otsu"], info)
             cv2.imwrite(str(out / "panels" / f"{iou:.3f}_{r['image_id']}.png"), img)  # IoU 낮은 순 정렬
             fails.append((iou, img))
