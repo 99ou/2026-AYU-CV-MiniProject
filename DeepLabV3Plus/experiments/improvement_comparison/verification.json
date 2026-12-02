@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "checks": [
+    "Markdown local links resolve",
+    "All generated PNG files decode",
+    "Published history fields and values equal original run; shared CSV line endings normalized",
+    "Training source artifact hashes match",
+    "343 baseline backup files verified; original baseline run/results unchanged",
+    "Best epoch 36 matches validation metrics; test not evaluated"
+  ],
+  "png_count": 18,
+  "training_executed": false,
+  "test_evaluated": false
+}

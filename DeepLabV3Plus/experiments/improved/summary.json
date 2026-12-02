@@ -1,0 +1,8 @@
+{
+  "completed_epochs": 40,
+  "planned_epochs": 40,
+  "complete": true,
+  "best_epoch": 36,
+  "best_val_dice": 0.8878340280594447,
+  "loss": "bce_dice"
+}

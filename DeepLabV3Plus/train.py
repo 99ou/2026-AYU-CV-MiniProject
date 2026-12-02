@@ -1,4 +1,4 @@
-"""DeepLabv3+ BCE baseline training; --check runs evaluation-mode forward only."""
+"""DeepLabv3+ training; --check runs evaluation-mode forward only."""
 import argparse
 import hashlib
 import importlib.metadata
@@ -15,12 +15,24 @@ from run_utils import validate_settings, verify_manifests, validate_output, writ
 REPO = Path(__file__).resolve().parents[1]
 DEFAULT_DATA = REPO / "datasets" / "ISIC2018_preprocessed_256"
 DEFAULT_OUTPUT = Path(__file__).resolve().parent / "runs" / "deeplabv3plus_bce"
+LOSS_CONFIGS = {
+    "bce": {"name": "BCEWithLogitsLoss", "bce_weight": 1.0, "dice_weight": 0.0},
+    "bce_dice": {
+        "name": "BCEDiceLoss", "bce_weight": 0.5, "dice_weight": 0.5,
+        "dice_smooth": 1.0, "dice_reduction": "per-image foreground soft Dice, then batch mean",
+        "reference_commit": "c15715257ea8d97ef4704b266ce0ca18b59c4bf5",
+        "reference_file": "U-Net/train_improved.py",
+    },
+}
 
 
-def parse_args(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def parse_args(argv=None, *, loss_name="bce"):
+    if loss_name not in LOSS_CONFIGS:
+        raise ValueError(f"Unknown loss: {loss_name}")
+    parser = argparse.ArgumentParser(description=f"{__doc__} Loss: {loss_name}.")
     parser.add_argument("--data", type=Path, default=DEFAULT_DATA)
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--output", type=Path,
+                        default=DEFAULT_OUTPUT.parent / f"deeplabv3plus_{loss_name}")
     parser.add_argument("--epochs", type=int, default=40)
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--lr", type=float, default=1e-4)
@@ -76,6 +88,7 @@ def environment(device):
     except (OSError, subprocess.CalledProcessError):
         result["git_commit"] = None
     files = ("DeepLabV3Plus/model.py", "DeepLabV3Plus/train.py", "DeepLabV3Plus/run_utils.py",
+             "DeepLabV3Plus/losses.py", "DeepLabV3Plus/train_improved.py",
              "data_preprocessing/code/dataset.py", "data_preprocessing/code/common.py", "evaluation/core.py")
     result["source_sha256"] = {p: hashlib.sha256((REPO / p).read_bytes()).hexdigest() for p in files}
     return result
@@ -124,12 +137,13 @@ def validate(model, loader, loss_fn, device):
     }
 
 
-def save_checkpoint(path, model, epoch, metrics):
+def save_checkpoint(path, model, epoch, metrics, *, loss_name="bce"):
     import torch
 
     # 텐서와 기본 자료형만 포함해 공통 benchmark의 weights_only=True와 호환한다.
     temporary = path.with_name(path.name + ".tmp")
-    torch.save({"state_dict": model.state_dict(), "epoch": epoch, "loss": "bce",
+    torch.save({"state_dict": model.state_dict(), "epoch": epoch, "loss": loss_name,
+                "loss_config": LOSS_CONFIGS[loss_name],
                 "architecture": "deeplabv3plus", "encoder": "resnet34", **metrics}, temporary)
     temporary.replace(path)
 
@@ -178,14 +192,15 @@ def plot_curves(rows, path, *, reference_rows=None):
         plt.close(fig)
 
 
-def main(argv=None):
-    args = parse_args(argv)
+def main(argv=None, *, loss_name="bce"):
+    args = parse_args(argv, loss_name=loss_name)
     validate_settings(epochs=args.epochs, batch_size=args.batch_size, lr=args.lr,
                       seed=args.seed, workers=args.workers)
     # --help는 PyTorch 설치 전에도 실행할 수 있도록 의존성 import를 늦춘다.
     import numpy as np
     import torch
     from torch.utils.data import DataLoader
+    from losses import build_loss
 
     device = select_device(args.device)
     if args.check:
@@ -214,14 +229,16 @@ def main(argv=None):
     val_loader = DataLoader(val_ds, batch_size=args.batch_size, shuffle=False, num_workers=args.workers)
     print("Loading ImageNet ResNet34 weights (the first run may download them)...", flush=True)
     model = build_model(pretrained=True).to(device)
-    loss_fn = torch.nn.BCEWithLogitsLoss()
+    loss_fn = build_loss(loss_name)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
     env = environment(device)
     config = {
         "architecture": "deeplabv3plus", "model": MODEL_CONFIG, "encoder_weights": "imagenet",
         "data": str(data), "output": str(out), "epochs": args.epochs,
         "batch_size": args.batch_size, "lr": args.lr, "seed": args.seed, "workers": args.workers,
-        "device": str(device), "optimizer": "Adam", "loss": "BCEWithLogitsLoss",
+        "device": str(device), "optimizer": "Adam", "loss": LOSS_CONFIGS[loss_name]["name"],
+        "loss_name": loss_name, "loss_config": LOSS_CONFIGS[loss_name],
+        "initialization": "fresh ImageNet encoder and randomly initialized decoder; no checkpoint resume",
         "precision": "float32", "trainable_encoder": True, "threshold": 0.5,
         "threshold_operator": ">=", "failure_iou_below": 0.65,
         "model_selection": "highest validation mean per-image Dice; first epoch wins ties",
@@ -253,19 +270,20 @@ def main(argv=None):
             total_loss += loss.item() * x.size(0)
             if step == 1 or step % 10 == 0 or step == len(train_loader):
                 print(f"epoch {epoch:02d}/{args.epochs} batch {step}/{len(train_loader)} "
-                      f"BCE={loss.item():.5f}", flush=True)
+                      f"{loss_name.upper()}={loss.item():.5f}", flush=True)
         metrics = validate(model, val_loader, loss_fn, device)
         row = {"epoch": epoch, "train_loss": total_loss / len(train_ds), **metrics,
                "epoch_seconds": time.perf_counter() - started}
         rows.append(row)
         if metrics["val_dice"] > best_dice:
             best_dice, best_epoch = metrics["val_dice"], epoch
-            save_checkpoint(out / "best.pt", model, epoch, metrics)
+            save_checkpoint(out / "best.pt", model, epoch, metrics, loss_name=loss_name)
         write_history(out / "history.csv", rows)
         plot_curves(rows, out / "curves.png")
         write_json(out / "summary.json", {
             "completed_epochs": epoch, "planned_epochs": args.epochs,
             "complete": epoch == args.epochs, "best_epoch": best_epoch, "best_val_dice": best_dice,
+            "loss": loss_name,
         })
         print(f"[{epoch:02d}/{args.epochs}] train={row['train_loss']:.5f} "
               f"val={metrics['val_loss']:.5f} Dice={metrics['val_dice']:.5f} "
@@ -274,13 +292,17 @@ def main(argv=None):
     print(f"Completed. Best val Dice={best_dice:.5f}; checkpoint={out / 'best.pt'}", flush=True)
 
 
-if __name__ == "__main__":
-    # Windows DataLoader 프로세스가 새 학습을 시작하지 않도록 main 보호가 필요하다.
+def entrypoint(argv=None, *, loss_name="bce"):
     try:
-        main()
+        main(argv, loss_name=loss_name)
     except KeyboardInterrupt:
         print("Interrupted. Completed-epoch logs and best.pt remain; optimizer resume is not supported.", file=sys.stderr)
         sys.exit(130)
     except (ValueError, FileExistsError, FileNotFoundError, ImportError, RuntimeError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         sys.exit(1)
+
+
+if __name__ == "__main__":
+    # Windows DataLoader 프로세스가 새 학습을 시작하지 않도록 main 보호가 필요하다.
+    entrypoint()

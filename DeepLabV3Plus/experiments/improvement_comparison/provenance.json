@@ -1,0 +1,161 @@
+{
+  "purpose": "validation_improvement_reporting",
+  "analysis_date": "2026-12-02",
+  "training_executed_by_this_report": false,
+  "test_evaluated": false,
+  "shared_training_conditions": {
+    "architecture": "deeplabv3plus",
+    "model": {
+      "encoder_name": "resnet34",
+      "encoder_depth": 5,
+      "encoder_output_stride": 16,
+      "decoder_channels": 256,
+      "decoder_atrous_rates": [
+        12,
+        24,
+        36
+      ],
+      "decoder_aspp_separable": true,
+      "decoder_aspp_dropout": 0.5,
+      "in_channels": 3,
+      "classes": 1,
+      "activation": null,
+      "upsampling": 4,
+      "aux_params": null
+    },
+    "encoder_weights": "imagenet",
+    "epochs": 40,
+    "batch_size": 16,
+    "lr": 0.0001,
+    "seed": 42,
+    "workers": 2,
+    "device": "cuda",
+    "optimizer": "Adam",
+    "precision": "float32",
+    "trainable_encoder": true,
+    "threshold": 0.5,
+    "threshold_operator": ">=",
+    "failure_iou_below": 0.65,
+    "model_selection": "highest validation mean per-image Dice; first epoch wins ties",
+    "manifest_sha256": {
+      "manifest.csv": "6b1bbd8ca72254d30f5c14f23c7881ad5089e1a535852f4cc85f59b0f8dee7cf",
+      "train.csv": "5fdcc81dc6b88caf55460e57602a27773b7fe25c29433e2a7c78db7c4303a638",
+      "val.csv": "8ae54483bf6a18bf33ff559c817e2224d06d423413dd04db2e18216eac495ff1",
+      "test.csv": "d53e9e5ace9e2b2c393e309fa200b943ac37b43ff226a614cc325f76b2f18e65"
+    },
+    "split_counts": {
+      "train": 900,
+      "val": 300
+    },
+    "total_parameters": 22437457,
+    "trainable_parameters": 22437457
+  },
+  "before": {
+    "checkpoint": {
+      "filename": "best.pt",
+      "epoch": 33,
+      "loss": "bce",
+      "val_dice": 0.881735621344997,
+      "val_iou": 0.8115872444363966,
+      "val_failure_count": 38,
+      "architecture": "deeplabv3plus",
+      "encoder": "resnet34",
+      "checkpoint_sha256": "c270168ad6860cbc12635fbba31ffb7b8fc3b5069f46158f22a44e94d88850c9",
+      "frozen_encoder": false
+    }
+  },
+  "after": {
+    "checkpoint": {
+      "filename": "best.pt",
+      "epoch": 36,
+      "loss": "bce_dice",
+      "val_dice": 0.8878340280594447,
+      "val_iou": 0.8175536783379335,
+      "val_failure_count": 36,
+      "architecture": "deeplabv3plus",
+      "encoder": "resnet34",
+      "checkpoint_sha256": "08dfb278ec711423972e888b2443d59d21fab08b3f1066639b557db6217946e4",
+      "frozen_encoder": false
+    }
+  },
+  "data_hash": "27fa3349c15d8f410dba30f349c5e4ad2523f6d0d59833fd68dc37972b6fe567",
+  "cohort_hash": "60b4af683a0b126cc030acb205d3456536d5cd7c9ed90543c00c19f26786b51c",
+  "environments": {
+    "before": {
+      "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+      "platform": "Windows-11-10.0.26200-SP0",
+      "packages": {
+        "torch": "2.14.0+cu126",
+        "torchvision": "0.29.0+cu126",
+        "segmentation-models-pytorch": "0.6.0",
+        "numpy": "2.3.5",
+        "Pillow": "13.0.0",
+        "matplotlib": "3.11.2"
+      },
+      "gpu": "NVIDIA GeForce GTX 1080",
+      "cuda_runtime": "12.6",
+      "cudnn": 91002,
+      "cudnn_deterministic": false,
+      "cudnn_benchmark": false,
+      "git_commit": "2bb29b06cc85770b91f3010cc02c0b11f4f7df2d",
+      "git_dirty": true,
+      "source_sha256": {
+        "DeepLabV3Plus/model.py": "387d37f4428cbc7fafaa5ff624a0dfcad559cbd8412e76c372a3215c0b860d1c",
+        "DeepLabV3Plus/train.py": "7003eb514352dcf8b1d8753bb0a7d0e7999f7a35bcb21af5c93394545d3f957d",
+        "DeepLabV3Plus/run_utils.py": "4e354b631634ee3a6f7e60854c024cc0700cbc91c8198b077ae567e6116a77d7",
+        "data_preprocessing/code/dataset.py": "401a3127b9861c6ae9ae0790e25ae8f02aae9e767336be9ea379274945b9ac40",
+        "data_preprocessing/code/common.py": "30012252dcd050de489cc7046c032f1967d2558187ba8989ed6324338c321b53",
+        "evaluation/core.py": "cc0830cace2abaf2e3c8d4c75597f21ca2bae5824fda1e1015156100c335f6c0"
+      }
+    },
+    "after": {
+      "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "packages": {
+        "torch": "2.14.0+cu126",
+        "torchvision": "0.29.0+cu126",
+        "segmentation-models-pytorch": "0.6.0",
+        "numpy": "2.3.5",
+        "Pillow": "13.0.0",
+        "matplotlib": "3.11.2"
+      },
+      "gpu": "NVIDIA GeForce GTX 1080",
+      "cuda_runtime": "12.6",
+      "cudnn": 91002,
+      "cudnn_deterministic": false,
+      "cudnn_benchmark": false,
+      "git_commit": "7f16453ba0261b6ad62091e04fbfcc7570d91396",
+      "git_dirty": true,
+      "source_sha256": {
+        "DeepLabV3Plus/model.py": "f4da19b8a33640f0a92f7113e473d935e535b33e27679373e9bbe9efc165f825",
+        "DeepLabV3Plus/train.py": "8c816f0f0e105462629f9eb8d2ea07bacfd19118ae230ba3d95a1d4a8d2f4251",
+        "DeepLabV3Plus/run_utils.py": "4e354b631634ee3a6f7e60854c024cc0700cbc91c8198b077ae567e6116a77d7",
+        "DeepLabV3Plus/losses.py": "b5fcb13ae8b6c23e209af59a12196b3560c85fda255eb30c490aee4c5354553a",
+        "DeepLabV3Plus/train_improved.py": "c7e5138d6e26ae1b5526959bf197a4ffdb0cc559ccd8dc6b0d6b52824faefc34",
+        "data_preprocessing/code/dataset.py": "401a3127b9861c6ae9ae0790e25ae8f02aae9e767336be9ea379274945b9ac40",
+        "data_preprocessing/code/common.py": "30012252dcd050de489cc7046c032f1967d2558187ba8989ed6324338c321b53",
+        "evaluation/core.py": "cc0830cace2abaf2e3c8d4c75597f21ca2bae5824fda1e1015156100c335f6c0"
+      }
+    }
+  },
+  "source_artifacts_sha256": {
+    "DeepLabV3Plus/runs/deeplabv3plus_bce/best.pt": "c270168ad6860cbc12635fbba31ffb7b8fc3b5069f46158f22a44e94d88850c9",
+    "DeepLabV3Plus/runs/deeplabv3plus_bce/history.csv": "fc83c42cdef953217083c88891bd6bcde551803239d98cff2cc43ac59c65e221",
+    "DeepLabV3Plus/runs/deeplabv3plus_bce/summary.json": "8c62111df6ba5696ec40176e9284782167aa6cf4df261e1c50bd4282b0a99223",
+    "DeepLabV3Plus/runs/deeplabv3plus_bce/config.json": "31106bf0ace67fd8b35f543980820bd7bd05d465e4ae54c2049a84173ffe9021",
+    "DeepLabV3Plus/runs/deeplabv3plus_bce/environment.json": "eac75016b0751785d06a06ffec14be24acac613df0c0f7d6745568b1c70d34ca",
+    "DeepLabV3Plus/runs/deeplabv3plus_bce_dice/best.pt": "08dfb278ec711423972e888b2443d59d21fab08b3f1066639b557db6217946e4",
+    "DeepLabV3Plus/runs/deeplabv3plus_bce_dice/history.csv": "e09e7a820ed8d4e60d5b6ebc1b81c7c7f258b93ba062818a60e5e0316cc860ed",
+    "DeepLabV3Plus/runs/deeplabv3plus_bce_dice/summary.json": "379cd2e1b723c4b155a93d80659acf50d942c954c218ad15687d1d2063660394",
+    "DeepLabV3Plus/runs/deeplabv3plus_bce_dice/config.json": "8a60d890a7603624d461764f7189f541fd5edaad901ff0a70a81517a2e4586e0",
+    "DeepLabV3Plus/runs/deeplabv3plus_bce_dice/environment.json": "833e784a0b2e89ef3fbe6764e3dd74e6cbd6c12f490794df1581aa0158f1b4ef"
+  },
+  "report_source_sha256": "fb575f3854f9df84f5f32e8cc17266afea26520c289a8de3307f4818ed518447",
+  "unet_reference": "unet_reference/reference.json",
+  "limits": [
+    "Single seed; no statistical superiority or causal claim.",
+    "GPU and package versions match; Windows builds differ (26200 vs 26300).",
+    "BCE and BCE+Dice loss values are not directly comparable.",
+    "Use best-Dice epoch 36 (36 failures), not final epoch 40 (34 failures)."
+  ]
+}

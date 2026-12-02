@@ -1,0 +1,50 @@
+{
+  "commit": "c15715257ea8d97ef4704b266ce0ca18b59c4bf5",
+  "status": "teammate_reported_not_reproduced",
+  "split": "val",
+  "n": 300,
+  "before": {
+    "dice_mean": 0.8864,
+    "iou_mean": 0.8161,
+    "failure_count": 36,
+    "under_failures": 22,
+    "over_failures": 14,
+    "area_ratio_median": 0.966,
+    "small_dice_mean": 0.839,
+    "best_epoch": 40
+  },
+  "after": {
+    "dice_mean": 0.8889,
+    "iou_mean": 0.8184,
+    "failure_count": 34,
+    "under_failures": 15,
+    "over_failures": 19,
+    "area_ratio_median": 1.009,
+    "small_dice_mean": 0.85,
+    "best_epoch": 24
+  },
+  "failures_resolved": 13,
+  "new_failures": 11,
+  "small_n": 58,
+  "sources": {
+    "U-Net/runs/unet_bce/history.csv": {
+      "sha256": "032b456ed4e0f20e86b9eeeb8659f9449017ef37a623b0e5012c16a0d8b8ed55",
+      "url": "https://github.com/99ou/2026-AYU-CV-MiniProject/blob/c15715257ea8d97ef4704b266ce0ca18b59c4bf5/U-Net/runs/unet_bce/history.csv"
+    },
+    "U-Net/runs/unet_bce_dice/history.csv": {
+      "sha256": "c66ec08e160e14a486c88287f88df7fb3adf61c0dad8f3cdd2597f856b3b8308",
+      "url": "https://github.com/99ou/2026-AYU-CV-MiniProject/blob/c15715257ea8d97ef4704b266ce0ca18b59c4bf5/U-Net/runs/unet_bce_dice/history.csv"
+    },
+    "U-Net/README.md": {
+      "sha256": "e19a8a3abc4739870b34622440def4e0b1e98f395b2d041a04f4aa5b40aca7e3",
+      "url": "https://github.com/99ou/2026-AYU-CV-MiniProject/blob/c15715257ea8d97ef4704b266ce0ca18b59c4bf5/U-Net/README.md"
+    }
+  },
+  "limitations": [
+    "Values retain README rounding; histories use five decimal places.",
+    "Improved weights and per-image evaluation records are not publicly available for reproduction.",
+    "Area ratio median population is not stated in U-Net README.",
+    "U-Net training uses >0.5; common evaluation uses >=0.5; actual evaluation artifacts are unavailable.",
+    "No same-host final test or timing comparison was run here."
+  ]
+}

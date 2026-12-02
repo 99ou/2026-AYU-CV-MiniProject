@@ -19,7 +19,7 @@ MODEL_CONFIG = {
 def build_model(*, pretrained=True):
     import segmentation_models_pytorch as smp
 
-    # 로짓을 반환하므로 학습 손실은 BCEWithLogitsLoss를 사용한다.
+    # 로짓을 반환하며 BCE 또는 BCE+Soft Dice 손실 안에서 확률을 계산한다.
     # 공통 evaluation/benchmark.py의 기본 DeepLabV3Plus 구조와 동일하다.
     return smp.DeepLabV3Plus(
         **MODEL_CONFIG, encoder_weights="imagenet" if pretrained else None

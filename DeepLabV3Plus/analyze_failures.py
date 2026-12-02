@@ -1,4 +1,4 @@
-"""Describe baseline DeepLabv3+ validation errors; never train, tune, or read test images."""
+"""Describe BCE or BCE+Dice DeepLabv3+ validation errors; never train or read test images."""
 import argparse
 from collections import Counter
 import hashlib
@@ -16,6 +16,15 @@ from core import binary, cohort_hash, data_hash, inside, load_rows, mask_file, s
 
 SMALL_FRACTION = 0.05
 FAILURE_IOU = 0.65
+
+
+def experiment_metadata(loss):
+    """Use checkpoint provenance, not a user-supplied label, to identify the run."""
+    if loss == "bce":
+        return "baseline", "baseline_validation_failure_analysis", False
+    if loss == "bce_dice":
+        return "BCE+Dice", "improved_validation_failure_analysis", True
+    raise ValueError("Expected checkpoint loss 'bce' or 'bce_dice'.")
 
 
 def describe(prediction, target):
@@ -115,7 +124,7 @@ def case_panel(row, images, *, errors=False):
     return canvas
 
 
-def save_figures(out, failures, records, images):
+def save_figures(out, failures, records, images, *, experiment="baseline"):
     figures = out / "figures"
     figures.mkdir()
     sheets = []
@@ -144,7 +153,7 @@ def save_figures(out, failures, records, images):
     ax.axhline(FAILURE_IOU, color="gray", linestyle="--", linewidth=1)
     ax.axvline(SMALL_FRACTION * 100, color="gray", linestyle=":", linewidth=1)
     ax.set(xlabel="Ground-truth lesion area (% of image)", ylabel="Per-image IoU", ylim=(-0.03, 1.03),
-           title="DeepLabv3+ baseline | validation 300 images")
+           title=f"DeepLabv3+ {experiment} | validation {len(records)} images")
     ax.legend(fontsize=9)
     ax.grid(alpha=0.2)
     fig.savefig(figures / "lesion_size_vs_iou.png", dpi=160)
@@ -175,6 +184,7 @@ def main(argv=None):
     if state.get("architecture") != "deeplabv3plus" or not isinstance(state.get("epoch"), int):
         parser.error("Expected a DeepLabv3+ checkpoint with architecture and epoch metadata.")
     metadata = {k: state.get(k) for k in ("epoch", "loss", "val_dice", "val_iou", "val_failure_count")}
+    experiment, purpose, improved = experiment_metadata(metadata["loss"])
     del state
     rows = load_rows(data, "val")
     digest = data_hash(data, rows)
@@ -202,11 +212,11 @@ def main(argv=None):
         paths[1].mkdir(parents=True, exist_ok=False)
         for key, (_, _, pred) in images.items():
             Image.fromarray(pred.astype(np.uint8) * 255).save(paths[1] / f"{key}_pred.png")
-    sheets, cases = save_figures(out, failures, records, images)
+    sheets, cases = save_figures(out, failures, records, images, experiment=experiment)
     measured = {"val_dice": overall["dice_mean"], "val_iou": overall["iou_mean"],
                 "val_failure_count": overall["failure_count"]}
     report = {
-        "purpose": "baseline_validation_failure_analysis", "split": "val", "n": len(records),
+        "purpose": purpose, "split": "val", "n": len(records),
         "checkpoint": {"filename": args.checkpoint.name, **metadata, **predictor.signature},
         "data_hash": digest, "cohort_hash": cohort_hash(rows),
         "protocol": {"image_size": [256, 256], "threshold": 0.5, "operator": ">=",
@@ -230,7 +240,7 @@ def main(argv=None):
         "versions": {"python": platform.python_version(), "torch": str(torch.__version__), "numpy": np.__version__},
         "source_sha256": {str(p.relative_to(REPO)).replace('\\', '/'): hashlib.sha256(p.read_bytes()).hexdigest()
                           for p in (Path(__file__).resolve(), REPO / "evaluation/core.py", REPO / "evaluation/benchmark.py")},
-        "training_executed": False, "test_evaluated": False, "improvement_applied": False,
+        "training_executed": False, "test_evaluated": False, "improvement_applied": improved,
         "interpretation_limits": ["Associations and observed error patterns do not establish causes.",
                                   "No automatic hair, contrast, shadow, or clinical labels were assigned.",
                                   "Selected examples are illustrative, not a prevalence estimate.",

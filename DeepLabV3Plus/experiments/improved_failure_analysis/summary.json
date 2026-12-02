@@ -1,0 +1,147 @@
+{
+  "purpose": "improved_validation_failure_analysis",
+  "split": "val",
+  "n": 300,
+  "checkpoint": {
+    "filename": "best.pt",
+    "epoch": 36,
+    "loss": "bce_dice",
+    "val_dice": 0.8878340280594447,
+    "val_iou": 0.8175536783379335,
+    "val_failure_count": 36,
+    "architecture": "deeplabv3plus",
+    "encoder": "resnet34",
+    "checkpoint_sha256": "08dfb278ec711423972e888b2443d59d21fab08b3f1066639b557db6217946e4",
+    "frozen_encoder": false
+  },
+  "data_hash": "27fa3349c15d8f410dba30f349c5e4ad2523f6d0d59833fd68dc37972b6fe567",
+  "cohort_hash": "60b4af683a0b126cc030acb205d3456536d5cd7c9ed90543c00c19f26786b51c",
+  "protocol": {
+    "image_size": [
+      256,
+      256
+    ],
+    "threshold": 0.5,
+    "operator": ">=",
+    "failure_iou_below": 0.65,
+    "small_lesion_target_fraction_below": 0.05,
+    "device": "cuda",
+    "batch_size": 1,
+    "std_ddof": 0,
+    "aggregation": "unweighted mean of per-image IoU/Dice",
+    "area_direction": "prediction area <, >, or = target area; not spatial containment",
+    "undefined_precision_recall_area_ratio": "null; empty CSV cell"
+  },
+  "overall": {
+    "n": 300,
+    "failure_count": 36,
+    "failure_rate": 0.12,
+    "iou_mean": 0.8175536783379335,
+    "iou_std": 0.16482319046844665,
+    "dice_mean": 0.8878340280594447,
+    "dice_std": 0.13247492305898048
+  },
+  "failure_subset": {
+    "n": 36,
+    "failure_count": 36,
+    "failure_rate": 1.0,
+    "iou_mean": 0.45044821842737626,
+    "iou_std": 0.16694828348537516,
+    "dice_mean": 0.5995650642097147,
+    "dice_std": 0.1890009715062634
+  },
+  "failure_area_directions": {
+    "under": 18,
+    "over": 18,
+    "equal": 0
+  },
+  "size_groups": {
+    "small_lt_5_percent": {
+      "n": 58,
+      "failure_count": 10,
+      "failure_rate": 0.1724137931034483,
+      "iou_mean": 0.7861722937950082,
+      "iou_std": 0.19908851796125485,
+      "dice_mean": 0.8616444443596025,
+      "dice_std": 0.170461771114812
+    },
+    "other_ge_5_percent": {
+      "n": 242,
+      "failure_count": 26,
+      "failure_rate": 0.10743801652892562,
+      "iou_mean": 0.8250748366168165,
+      "iou_std": 0.15454941336827266,
+      "dice_mean": 0.8941108704337871,
+      "dice_std": 0.12077995002441864
+    }
+  },
+  "target_border_groups": {
+    "touches": {
+      "n": 35,
+      "failure_count": 5,
+      "failure_rate": 0.14285714285714285,
+      "iou_mean": 0.7946187859887773,
+      "iou_std": 0.2056864648497584,
+      "dice_mean": 0.8648238926908485,
+      "dice_std": 0.18452236818105136
+    },
+    "does_not_touch": {
+      "n": 265,
+      "failure_count": 31,
+      "failure_rate": 0.1169811320754717,
+      "iou_mean": 0.8205828150632938,
+      "iou_std": 0.1583931232267452,
+      "dice_mean": 0.8908731025420894,
+      "dice_std": 0.12365815729988082
+    }
+  },
+  "pixel_confusion_counts_gt_rows_prediction_columns": [
+    [
+      14843723,
+      389307
+    ],
+    [
+      579645,
+      3848125
+    ]
+  ],
+  "difference_from_checkpoint_record": {
+    "val_dice": 0.0,
+    "val_iou": 0.0,
+    "val_failure_count": 0
+  },
+  "representative_cases": [
+    "ISIC_0012837",
+    "ISIC_0015251",
+    "ISIC_0011338",
+    "ISIC_0012432",
+    "ISIC_0012204",
+    "ISIC_0016034"
+  ],
+  "contact_sheets": [
+    "figures/failure_contact_01.png",
+    "figures/failure_contact_02.png",
+    "figures/failure_contact_03.png",
+    "figures/failure_contact_04.png"
+  ],
+  "selection_rule": "Lowest 3 IoU failures, then lowest-IoU unused under-area, over-area and small-lesion failures; fill to six by IoU. Ties use image ID.",
+  "versions": {
+    "python": "3.12.10",
+    "torch": "2.14.0+cu126",
+    "numpy": "2.3.5"
+  },
+  "source_sha256": {
+    "DeepLabV3Plus/analyze_failures.py": "dc5b19b1a61d4ae4d17d1bf5eee96390bf874e29bcae33026763cba3700b4527",
+    "evaluation/core.py": "cc0830cace2abaf2e3c8d4c75597f21ca2bae5824fda1e1015156100c335f6c0",
+    "evaluation/benchmark.py": "05e08b314f026f810d5af8bdfa36fd537ce2cb06733c0de84705bb77a00868ad"
+  },
+  "training_executed": false,
+  "test_evaluated": false,
+  "improvement_applied": true,
+  "interpretation_limits": [
+    "Associations and observed error patterns do not establish causes.",
+    "No automatic hair, contrast, shadow, or clinical labels were assigned.",
+    "Selected examples are illustrative, not a prevalence estimate.",
+    "CPU/GPU timing and other-method comparison are not measured here."
+  ]
+}

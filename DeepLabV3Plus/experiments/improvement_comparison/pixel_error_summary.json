@@ -1,0 +1,23 @@
+{
+  "before": {
+    "tn": 14671032,
+    "fp": 561998,
+    "fn": 394257,
+    "tp": 4033513,
+    "pooled_dice": 0.8940235818877856,
+    "pooled_iou": 0.8083568213993115,
+    "pixel_precision": 0.8777071798979482,
+    "pixel_recall": 0.9109581120970601
+  },
+  "after": {
+    "tn": 14843723,
+    "fp": 389307,
+    "fn": 579645,
+    "tp": 3848125,
+    "pooled_dice": 0.8881789483961251,
+    "pooled_iou": 0.7988506307870935,
+    "pixel_precision": 0.9081266672833924,
+    "pixel_recall": 0.8690887286376664
+  },
+  "note": "Pixel-pooled metrics are supplementary; primary IoU/Dice are unweighted per-image means."
+}
