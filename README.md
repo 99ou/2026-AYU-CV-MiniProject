@@ -37,6 +37,25 @@ if (-not (Test-Path -LiteralPath $pythonExe)) {
 
 ### 데이터와 학습 조건
 
+데이터는 [ISIC 2018 Task 1 공식 학습 이미지와 정답 마스크](https://challenge.isic-archive.com/data/#2018)를 사용합니다. 다운로드 후 [팀 공통 분할·전처리 안내](data_preprocessing/README.txt)에 따라 고정 CSV와 다음 구조를 준비합니다. 전처리 폴더의 이름과 저장 위치는 자유롭게 지정합니다.
+
+```text
+<전처리 폴더>/
+├── manifest.csv
+├── train.csv
+├── val.csv
+├── test.csv
+├── train/
+│   ├── images/
+│   └── masks/
+├── val/
+│   ├── images/
+│   └── masks/
+└── test/
+    ├── images/
+    └── masks/
+```
+
 팀의 고정 CSV와 256×256 이미지·마스크가 들어 있는 전처리 폴더를 준비합니다. 다음 명령의 입력창에 각자 사용하는 폴더의 전체 경로를 입력합니다. 공백이 포함되어 있어도 따옴표를 덧붙일 필요는 없습니다.
 
 ```powershell
@@ -103,6 +122,45 @@ $dataRoot = Read-Host '팀 전처리 데이터 폴더의 전체 경로를 입력
 ![검증 세트의 픽셀 단위 혼동 행렬: 왼쪽은 픽셀 수, 오른쪽은 정답 클래스별 비율](DeepLabV3Plus/experiments/baseline/confusion_matrix.png)
 
 기록: [confusion_matrix.json](DeepLabV3Plus/experiments/baseline/confusion_matrix.json)
+
+### 개선 적용 전 실패 분석 — 검증 세트
+
+2026-12-02에 기존 최적 **33에폭 가중치**로 검증 300장을 다시 추론했습니다. `sigmoid >= 0.5`, 실패 기준 `IoU < 0.65`를 유지했으며, 평균 Dice·IoU·실패 수와 픽셀 혼동행렬이 기존 기록과 정확히 일치했습니다. 아래는 **개선 전 기준 모델**의 결과입니다. 세 방법의 비교·처리 시간 측정·테스트 평가는 최종 비교 단계에서 진행하며, 이번 작업에서는 개선이나 재학습을 적용하지 않았습니다.
+
+| 검증 집단 | 이미지 수 | IoU 평균 ± 표준편차 | Dice 평균 ± 표준편차 | 실패 수 / 실패율 |
+|---|---:|---:|---:|---:|
+| 전체 | 300 | 0.81159 ± 0.17521 | 0.88174 ± 0.15047 | 38 / 12.67% |
+| 작은 병변: 정답 면적 < 5% | 58 | 0.74195 ± 0.24793 | 0.81890 ± 0.23498 | 13 / 22.41% |
+| 그 외: 정답 면적 ≥ 5% | 242 | 0.82828 ± 0.14793 | 0.89680 ± 0.11689 | 25 / 10.33% |
+
+표준편차는 이미지별 점수의 모집단 기준입니다. 5%는 이번 분석을 위한 크기 기준이며 공식·임상 기준은 아닙니다. 작은 병변 집단에서 실패율이 높지만, 전체 실패 38장 중 25장은 5% 이상인 집단에 있어 작은 크기만으로 모든 실패를 설명할 수 없습니다.
+
+![검증 300장의 정답 병변 면적 비율과 IoU](DeepLabV3Plus/experiments/baseline_failure_analysis/figures/lesion_size_vs_iou.png)
+
+실패 38장 중 **예측 면적이 정답보다 작은 경우는 17장, 큰 경우는 21장**입니다. 이는 면적의 크기 관계이며, 예측이 작아도 배경을 잘못 포함할 수 있으므로 FP(잘못 포함한 배경)와 FN(놓친 병변)을 함께 분석했습니다. 원본·정답·예측을 확인한 결과, 작은 영역 전체 누락, 정답 주변부 누락, 정답 외의 넓은 영역 포함이 모두 나타났습니다.
+
+<details>
+<summary>대표 실패 사례 3장 보기: 원본 / 정답 / 예측 / 픽셀 오류</summary>
+
+**ISIC_0013456 — 작은 영역 전체 누락.** 정답이 이미지의 0.45%(294픽셀)인데 예측은 비어 있습니다. IoU·Dice 모두 0입니다.
+
+![작은 정답 영역을 전부 놓친 사례](DeepLabV3Plus/experiments/baseline_failure_analysis/figures/failure_ISIC_0013456.png)
+
+**ISIC_0015947 — 정답 주변부 누락.** 중심부만 예측하여 정답의 17.31%를 포함했습니다. FP는 0, FN은 3,898픽셀입니다. 옅은 주변 경계와의 관련성은 추가 검증이 필요한 해석입니다.
+
+![중심부만 잡고 주변 정답을 놓친 사례](DeepLabV3Plus/experiments/baseline_failure_analysis/figures/failure_ISIC_0015947.png)
+
+**ISIC_0016034 — 정답 외의 추가 영역 포함.** 대상 영역은 거의 찾았지만 왼쪽에 큰 추가 영역이 있습니다(FP 10,417, FN 14픽셀). 가장 큰 덩어리만 남기는 후처리가 이 사례를 해결한다고 가정할 수 없습니다.
+
+![대상 외에 큰 추가 영역을 포함한 사례](DeepLabV3Plus/experiments/baseline_failure_analysis/figures/failure_ISIC_0016034.png)
+
+오류 그림: 초록 = 맞춘 병변(TP), 보라 = 잘못 포함한 배경(FP), 주황 = 놓친 병변(FN), 검정 = 맞춘 배경(TN). 이 예시는 전체 실패 원인의 비율을 대표하지 않습니다.
+
+</details>
+
+대표 6장의 원본 이미지·마스크를 다시 전처리해 현재 입력과 픽셀 단위로 일치함을 확인했습니다. 다만 제공된 정답과 모델이 선택한 범위가 크게 다른 사례도 있어, 실패를 모두 하나의 원인으로 단정하지 않았습니다. 털·표식·저대비가 원인이라는 주장이나 특정 개선 방법의 효과는 아직 검증하지 않았습니다.
+
+[실패 분석 상세 및 대표 6장·전체 실패 38장](DeepLabV3Plus/experiments/baseline_failure_analysis/analysis.md) · [이미지별 수치](DeepLabV3Plus/experiments/baseline_failure_analysis/per_image.csv) · [실패 38장 목록](DeepLabV3Plus/experiments/baseline_failure_analysis/failures.csv) · [분석 설정·요약](DeepLabV3Plus/experiments/baseline_failure_analysis/summary.json)
 
 ### 학습 가중치
 

@@ -1,0 +1,54 @@
+{
+  "purpose": "Verify selected validation image/mask pairing against frozen raw split; not a review of annotation correctness",
+  "images": [
+    {
+      "image_id": "ISIC_0013456",
+      "split": "val",
+      "resized_rgb_matches": true,
+      "resized_mask_matches": true,
+      "raw_image_sha256": "b0357be2986b9592987355d4133992a576a93ab3a7f5c468b1ad7c816f583190",
+      "raw_mask_sha256": "38b0fe0fed7014987548f9bcad9cac241327da6a56816002e1cfa4795d664a96"
+    },
+    {
+      "image_id": "ISIC_0012837",
+      "split": "val",
+      "resized_rgb_matches": true,
+      "resized_mask_matches": true,
+      "raw_image_sha256": "015fd5bc9ca29fdcacff177beb754b264bb6d90611bbf3dbd44f074b85473860",
+      "raw_mask_sha256": "d598a352585b4575c9ee8065c96cf54c3e21d8186e23bed77792ca060418e8d3"
+    },
+    {
+      "image_id": "ISIC_0015251",
+      "split": "val",
+      "resized_rgb_matches": true,
+      "resized_mask_matches": true,
+      "raw_image_sha256": "d4d524e0d182845a4067d14fbb422476c5adf0e8ed2ac34e4e08afc03e0cadd9",
+      "raw_mask_sha256": "7fae04dd68eaeb2fd8b1bdc4f85dd42fc3ecde2e7290d245e607adcce1fa1d51"
+    },
+    {
+      "image_id": "ISIC_0015947",
+      "split": "val",
+      "resized_rgb_matches": true,
+      "resized_mask_matches": true,
+      "raw_image_sha256": "341159e69f3a7557a1ade9672540b8ba7e7b73ee5456c57cda60ce7ac65d1838",
+      "raw_mask_sha256": "3f8fbb36bfd3665aa0bf37a7b35654d8cc19108c8143c7419c6f5929df580355"
+    },
+    {
+      "image_id": "ISIC_0013966",
+      "split": "val",
+      "resized_rgb_matches": true,
+      "resized_mask_matches": true,
+      "raw_image_sha256": "e23b4fab89a4c797fb5a62ab194a888d115550da6968f9a4103e7fcf9422df78",
+      "raw_mask_sha256": "426271b0b1e3b04bc945007d8e2d6bef83f753a21a853eff074b19603b2d5471"
+    },
+    {
+      "image_id": "ISIC_0016034",
+      "split": "val",
+      "resized_rgb_matches": true,
+      "resized_mask_matches": true,
+      "raw_image_sha256": "f6585ffec0a44a6373b79e1be3e044ad10759c6d5063aba74e1312bae3ed6dfa",
+      "raw_mask_sha256": "a26cc07fe7108b6a300e36c9bbf92051f9d41f8fa5441570825a47bc70a5b45b"
+    }
+  ],
+  "test_images_read": false
+}
