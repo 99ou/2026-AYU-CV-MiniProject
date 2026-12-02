@@ -246,4 +246,4 @@ BCE와 BCE+Dice의 손실 값은 정의가 달라 서로 직접 비교하지 않
 
 두 가중치는 모두 존재하며 각각 약 **85.76 MiB**입니다. 전체 `state_dict`와 에폭·손실·검증 지표를 포함하며, 옵티마이저 상태가 없어 중단된 학습을 그대로 재개하는 용도는 아닙니다. Git에는 포함하지 않고 필요한 팀원에게 별도로 전달합니다. 기준 실험의 가중치·출력·코드·실패 분석은 `DeepLabV3Plus/backups/`에도 보존했습니다.
 
-GPU·Python·주요 패키지 버전은 두 실험에서 같고 Windows 빌드는 26200→26300으로 다릅니다. 단일 시드 42이며 비결정적 CUDA 연산의 변동을 완전히 배제하지 않았습니다. 가중치 SHA-256, 고정 CSV·데이터 해시, 실제 학습 조건·환경과 출처는 [재현 기록](DeepLabV3Plus/experiments/improvement_comparison/provenance.json)에 저장했습니다. [기준 학습 기록](DeepLabV3Plus/experiments/baseline/history.csv) · [개선 학습 곡선](DeepLabV3Plus/experiments/improved/curves.png)
+GPU·Python·주요 패키지 버전은 두 실험에서 같고 단일 시드 42이며 비결정적 CUDA 연산의 변동을 완전히 배제하지 않았습니다. 가중치 SHA-256, 고정 CSV·데이터 해시, 실제 학습 조건·환경과 출처는 [재현 기록](DeepLabV3Plus/experiments/improvement_comparison/provenance.json)에 저장했습니다. [기준 학습 기록](DeepLabV3Plus/experiments/baseline/history.csv) · [개선 학습 곡선](DeepLabV3Plus/experiments/improved/curves.png)
