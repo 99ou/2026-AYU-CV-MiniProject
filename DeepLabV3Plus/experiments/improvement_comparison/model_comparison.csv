@@ -1,5 +1,5 @@
 ﻿model,stage,loss,split,n,evidence,dice,iou,failures,under,over,median,small_dice,epoch,median_scope,failures_resolved,new_failures,source
 DeepLabv3+,before,bce,val,300,reproduced_validation,0.881735621344997,0.8115872444363966,38,17,21,1.043831280415716,0.8188954079424017,33,all nonempty targets (300 images),,,comparison.json
 DeepLabv3+,after,bce_dice,val,300,reproduced_validation,0.8878340280594447,0.8175536783379335,36,18,18,0.9855702264535677,0.8616444443596025,36,all nonempty targets (300 images),9,7,comparison.json
-U-Net,before,bce,val,300,teammate_reported,0.8864,0.8161,36,22,14,0.966,0.839,40,not stated,,,https://github.com/99ou/2026-AYU-CV-MiniProject/blob/c15715257ea8d97ef4704b266ce0ca18b59c4bf5/U-Net/README.md
-U-Net,after,bce_dice,val,300,teammate_reported,0.8889,0.8184,34,15,19,1.009,0.85,24,not stated,13,11,https://github.com/99ou/2026-AYU-CV-MiniProject/blob/c15715257ea8d97ef4704b266ce0ca18b59c4bf5/U-Net/README.md
+U-Net,before,bce,val,300,teammate_reported,0.8864,0.8161,36,22,14,0.966,0.839,40,not stated,,,https://github.com/99ou/2026-AYU-CV-MiniProject/blob/e491c3d67dac3de57671c487555cca855661640e/U-Net/README.md
+U-Net,after,bce_dice,val,300,teammate_reported,0.8889,0.8184,34,15,19,1.009,0.85,24,not stated,13,11,https://github.com/99ou/2026-AYU-CV-MiniProject/blob/e491c3d67dac3de57671c487555cca855661640e/U-Net/README.md

@@ -19,8 +19,9 @@ from train import plot_curves
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 EXPERIMENTS = HERE / "experiments"
-UNET_COMMIT = "c15715257ea8d97ef4704b266ce0ca18b59c4bf5"
+UNET_COMMIT = "e491c3d67dac3de57671c487555cca855661640e"
 UNET_URL = f"https://github.com/99ou/2026-AYU-CV-MiniProject/blob/{UNET_COMMIT}/U-Net"
+UNET_LAYOUT_URL = f"https://github.com/99ou/2026-AYU-CV-MiniProject/blob/{UNET_COMMIT}"
 
 
 def read_json(path):
@@ -52,38 +53,50 @@ def history(path):
             for row in read_csv(path)]
 
 
-def learning_figure(histories, path):
-    fig, axes = plt.subplots(2, 3, figsize=(14, 7), sharex=True)
-    colors = ("#236da6", "#d26b23")
-    for row, architecture in enumerate(("DeepLabv3+", "U-Net (reported)")):
+def learning_figure(histories, path, include_reference=False):
+    """Use the U-Net three-panel layout and shared, unclipped model ranges."""
+    names = ("DeepLabv3+", "U-Net (reported)") if include_reference else ("DeepLabv3+",)
+    fig, axes = plt.subplots(len(names), 3, figsize=(16, 4.5 * len(names)), squeeze=False)
+    colors = ("#1f77b4", "#ff7f0e")
+    for row, architecture in enumerate(names):
         for column, loss in enumerate(("BCE", "BCE+Dice")):
             rows = histories[row][column]
             epochs = [r["epoch"] for r in rows]
             axes[row, column].plot(epochs, [r["train_loss"] for r in rows], label="train loss")
             axes[row, column].plot(epochs, [r["val_loss"] for r in rows], label="val loss")
             axes[row, column].set_title(f"{architecture} | {loss} loss")
-            axes[row, 2].plot(epochs, [r["val_dice"] for r in rows], color=colors[column], label=loss)
             best = max(rows, key=lambda r: r["val_dice"])
+            axes[row, 2].plot(epochs, [r["val_dice"] for r in rows], color=colors[column],
+                              label=f"{loss} (best ep {int(best['epoch'])}: {best['val_dice']:.4f})")
             axes[row, 2].scatter([best["epoch"]], [best["val_dice"]], color=colors[column], s=24)
+            axes[row, column].set_ylabel("loss")
         axes[row, 2].set_title(f"{architecture} | validation Dice")
+        axes[row, 2].set_ylabel("val Dice")
     for column in range(3):
-        limits = [axes[row, column].get_ylim() for row in range(2)]
-        for row in range(2):
-            axes[row, column].set_ylim(min(x[0] for x in limits), max(x[1] for x in limits))
+        if column < 2:
+            values = [r[key] for model in histories for r in model[column]
+                      for key in ("train_loss", "val_loss")]
+        else:
+            values = [r["val_dice"] for model in histories for run in model for r in run]
+        low, high = min(values), max(values)
+        padding = max((high - low) * .05, .001)
+        for axis in axes[:, column]:
+            axis.set_ylim(low - padding, high + padding)
     for axis in axes.flat:
         axis.set_xlabel("epoch")
         axis.grid(alpha=.25)
-        axis.legend(fontsize=8)
-    fig.suptitle("Validation learning histories | loss values are comparable only within the same loss definition", fontsize=12)
+        axis.legend(fontsize=9)
+    title = "DeepLabv3+ / U-Net" if include_reference else "DeepLabv3+"
+    fig.suptitle(f"{title} learning curves (loss values are not comparable between BCE and BCE+Dice)")
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
 
 
 def confusion_figure(summaries, path):
-    fig, axes = plt.subplots(2, 2, figsize=(9, 7))
+    fig, axes = plt.subplots(2, 2, figsize=(10, 9))
     matrices = [np.asarray(s["pixel_confusion_counts_gt_rows_prediction_columns"]) for s in summaries]
-    names = [f"{loss} (epoch {report['checkpoint']['epoch']})"
+    names = [f"DeepLabv3+ {loss} (epoch {report['checkpoint']['epoch']})"
              for loss, report in zip(("BCE", "BCE+Dice"), summaries)]
     for i, (name, counts) in enumerate(zip(names, matrices)):
         normalized = counts / counts.sum(axis=1, keepdims=True)
@@ -97,8 +110,8 @@ def confusion_figure(summaries, path):
                                    color="white" if values[y,x] > maximum*.5 else "black", fontsize=12)
             axes[i,j].set(xticks=[0,1], yticks=[0,1], xticklabels=["background", "lesion"],
                           yticklabels=["background", "lesion"], xlabel="Prediction", ylabel="Ground truth",
-                          title=f"{name} | {'pixel counts' if j == 0 else 'row normalized'}")
-    fig.suptitle("Validation 300 images | pixel confusion matrices (not mean per-image scores)")
+                          title=f"{name}\n{'pixel counts' if j == 0 else 'row normalized'}")
+    fig.suptitle("DeepLabv3+ validation (300 images) pixel confusion matrices (not mean per-image scores)")
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
@@ -208,12 +221,21 @@ def main():
     write_json(comparison_dir / "pixel_error_summary.json", pixel_summary)
     figures = comparison_dir / "figures"
     figures.mkdir(exist_ok=True)
-    learning_figure([[history(run / "history.csv") for run in runs],
-                     [history(reference / f"{loss}_history.csv") for loss in ("bce", "bce_dice")]],
-                    figures / "learning_curves.png")
-    confusion_figure(analyses, figures / "confusion_comparison.png")
+    histories = [[history(run / "history.csv") for run in runs],
+                 [history(reference / f"{loss}_history.csv") for loss in ("bce", "bce_dice")]]
+    learning_figure(histories, figures / "learning_curves.png")
+    learning_figure(histories, figures / "model_learning_comparison.png", include_reference=True)
+    confusion_figure(analyses, figures / "confusion_matrix.png")
     provenance = {
         "purpose": "validation_improvement_reporting", "analysis_date": "2026-12-02",
+        "presentation_updated": "2026-12-03",
+        "figure_layout_reference": {
+            "commit": UNET_COMMIT,
+            "learning_and_confusion": f"{UNET_LAYOUT_URL}/plot_compare.py",
+            "representative_example": f"{UNET_LAYOUT_URL}/plot_example.py",
+            "learning_limits": "Union of both models' histories; no data clipped.",
+            "confusion_limits": "Shared count range across stages; normalized range 0 to 100 percent.",
+        },
         "training_executed_by_this_report": False, "test_evaluated": False,
         "shared_training_conditions": {key: configs[0][key] for key in shared_keys},
         "before": {"checkpoint": analyses[0]["checkpoint"]}, "after": {"checkpoint": analyses[1]["checkpoint"]},

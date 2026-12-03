@@ -1,14 +1,34 @@
 {
   "status": "passed",
   "checks": [
-    "Markdown local links resolve",
-    "All generated PNG files decode",
-    "Published history fields and values equal original run; shared CSV line endings normalized",
-    "Training source artifact hashes match",
-    "343 baseline backup files verified; original baseline run/results unchanged",
-    "Best epoch 36 matches validation metrics; test not evaluated"
+    "README and analysis Markdown local links resolve",
+    "All 33 PNG files in DeepLabV3Plus/experiments decode; changed figures visually reviewed",
+    "Both checkpoint hashes and original training source artifact hashes match provenance",
+    "Published baseline and improved history fields/values equal original completed runs",
+    "Original validation metrics, paired reports, and failure case selections unchanged from b7aa583",
+    "Model comparison CSV values unchanged; only U-Net source commit links updated",
+    "ISIC_0015958: two forward passes; cached masks/paired metrics match exactly; success before and after",
+    "Both plotting Python scripts parse successfully",
+    "Excluded confusion_matrix.py is unchanged and untracked"
   ],
-  "png_count": 18,
+  "png_count": 33,
   "training_executed": false,
-  "test_evaluated": false
+  "test_evaluated": false,
+  "original_analysis_verification": {
+    "status": "passed",
+    "checks": [
+      "Markdown local links resolve",
+      "All generated PNG files decode",
+      "Published history fields and values equal original run; shared CSV line endings normalized",
+      "Training source artifact hashes match",
+      "343 baseline backup files verified; original baseline run/results unchanged",
+      "Best epoch 36 matches validation metrics; test not evaluated"
+    ],
+    "png_count": 18,
+    "training_executed": false,
+    "test_evaluated": false
+  },
+  "date": "2026-12-03",
+  "png_scope": "DeepLabV3Plus/experiments/**/*.png",
+  "representative_validation_forward_passes": 2
 }

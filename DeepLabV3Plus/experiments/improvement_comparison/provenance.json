@@ -1,6 +1,14 @@
 {
   "purpose": "validation_improvement_reporting",
   "analysis_date": "2026-12-02",
+  "presentation_updated": "2026-12-03",
+  "figure_layout_reference": {
+    "commit": "e491c3d67dac3de57671c487555cca855661640e",
+    "learning_and_confusion": "https://github.com/99ou/2026-AYU-CV-MiniProject/blob/e491c3d67dac3de57671c487555cca855661640e/plot_compare.py",
+    "representative_example": "https://github.com/99ou/2026-AYU-CV-MiniProject/blob/e491c3d67dac3de57671c487555cca855661640e/plot_example.py",
+    "learning_limits": "Union of both models' histories; no data clipped.",
+    "confusion_limits": "Shared count range across stages; normalized range 0 to 100 percent."
+  },
   "training_executed_by_this_report": false,
   "test_evaluated": false,
   "shared_training_conditions": {
@@ -150,7 +158,7 @@
     "DeepLabV3Plus/runs/deeplabv3plus_bce_dice/config.json": "8a60d890a7603624d461764f7189f541fd5edaad901ff0a70a81517a2e4586e0",
     "DeepLabV3Plus/runs/deeplabv3plus_bce_dice/environment.json": "833e784a0b2e89ef3fbe6764e3dd74e6cbd6c12f490794df1581aa0158f1b4ef"
   },
-  "report_source_sha256": "fb575f3854f9df84f5f32e8cc17266afea26520c289a8de3307f4818ed518447",
+  "report_source_sha256": "d64dfcd3b50d5f61333ce7bc66716dbe9c3b6d438de9bcd5070d1b05ffaf5b37",
   "unet_reference": "unet_reference/reference.json",
   "limits": [
     "Single seed; no statistical superiority or causal claim.",

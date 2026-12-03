@@ -1,5 +1,5 @@
 {
-  "commit": "c15715257ea8d97ef4704b266ce0ca18b59c4bf5",
+  "commit": "e491c3d67dac3de57671c487555cca855661640e",
   "status": "teammate_reported_not_reproduced",
   "split": "val",
   "n": 300,
@@ -29,15 +29,15 @@
   "sources": {
     "U-Net/runs/unet_bce/history.csv": {
       "sha256": "032b456ed4e0f20e86b9eeeb8659f9449017ef37a623b0e5012c16a0d8b8ed55",
-      "url": "https://github.com/99ou/2026-AYU-CV-MiniProject/blob/c15715257ea8d97ef4704b266ce0ca18b59c4bf5/U-Net/runs/unet_bce/history.csv"
+      "url": "https://github.com/99ou/2026-AYU-CV-MiniProject/blob/e491c3d67dac3de57671c487555cca855661640e/U-Net/runs/unet_bce/history.csv"
     },
     "U-Net/runs/unet_bce_dice/history.csv": {
       "sha256": "c66ec08e160e14a486c88287f88df7fb3adf61c0dad8f3cdd2597f856b3b8308",
-      "url": "https://github.com/99ou/2026-AYU-CV-MiniProject/blob/c15715257ea8d97ef4704b266ce0ca18b59c4bf5/U-Net/runs/unet_bce_dice/history.csv"
+      "url": "https://github.com/99ou/2026-AYU-CV-MiniProject/blob/e491c3d67dac3de57671c487555cca855661640e/U-Net/runs/unet_bce_dice/history.csv"
     },
     "U-Net/README.md": {
       "sha256": "e19a8a3abc4739870b34622440def4e0b1e98f395b2d041a04f4aa5b40aca7e3",
-      "url": "https://github.com/99ou/2026-AYU-CV-MiniProject/blob/c15715257ea8d97ef4704b266ce0ca18b59c4bf5/U-Net/README.md"
+      "url": "https://github.com/99ou/2026-AYU-CV-MiniProject/blob/e491c3d67dac3de57671c487555cca855661640e/U-Net/README.md"
     }
   },
   "limitations": [

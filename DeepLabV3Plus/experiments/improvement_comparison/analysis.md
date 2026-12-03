@@ -102,7 +102,7 @@ Dice 손실을 추가한 뒤 작은 병변의 겹침 점수와 실패 수가 개
 
 ## 픽셀 혼동행렬과 평균 지표의 차이
 
-![전후 혼동행렬](figures/confusion_comparison.png)
+![전후 혼동행렬](figures/confusion_matrix.png)
 
 주 결과의 이미지별 평균 Dice는 0.88174→0.88783로 상승하지만, 픽셀을 모두 합친 Dice는 0.89402→0.88818, IoU는 0.80836→0.79885로 하락한다. 각 이미지에 같은 비중을 주는 방식과 픽셀 전체를 합산하는 방식의 차이다. 작은 병변에서의 개선과 일부 넓은 정답의 누락 악화가 함께 존재하므로 두 결과는 모순되지 않는다. [픽셀 오류 수·보조 지표](pixel_error_summary.json)
 
@@ -119,9 +119,19 @@ Dice 손실을 추가한 뒤 작은 병변의 겹침 점수와 실패 수가 개
 
 평균 향상 폭은 DeepLabv3+에서 더 크지만 개선 후 전체 Dice·IoU는 U-Net 공개 값보다 약간 낮다. U-Net과 DeepLab은 오류 방향의 변화도 다르다. 이러한 한 번의 검증 실험으로 모델의 일반적인 우열이나 통계적 유의성을 주장하지 않는다.
 
-U-Net은 [c157152 README](https://github.com/99ou/2026-AYU-CV-MiniProject/blob/c15715257ea8d97ef4704b266ce0ca18b59c4bf5/U-Net/README.md)의 보고값이며 이번에 재현한 값이 아니다. 개선 가중치·이미지별 평가 자료가 없고, 학습 중 임계값 `>`와 공통 평가 `>=`의 차이가 있다. U-Net 면적 비율 중앙값의 집계 대상도 불명확하므로 우리 전체 300장 중앙값과 직접 동일 정의로 비교하지 않는다. 원본 README의 4자리 점수·3자리 작은 병변 점수 정밀도를 보존했다.
+U-Net은 [e491c3d README](https://github.com/99ou/2026-AYU-CV-MiniProject/blob/e491c3d67dac3de57671c487555cca855661640e/U-Net/README.md)의 보고값이며 이번에 재현한 값이 아니다. 개선 가중치·이미지별 평가 자료가 없고, 학습 중 임계값 `>`와 공통 평가 `>=`의 차이가 있다. U-Net 면적 비율 중앙값의 집계 대상도 불명확하므로 우리 전체 300장 중앙값과 직접 동일 정의로 비교하지 않는다. 원본 README의 4자리 점수·3자리 작은 병변 점수 정밀도를 보존했다.
 
-[모델별 수치 CSV](model_comparison.csv) · [U-Net 출처·해시·한계](unet_reference/reference.json) · [학습 곡선](figures/learning_curves.png)
+[모델별 수치 CSV](model_comparison.csv) · [U-Net 출처·해시·한계](unet_reference/reference.json) · [모델별 학습 곡선](figures/model_learning_comparison.png)
+
+## 동일 이미지 예시와 그림 구성
+
+2026-12-03 U-Net 공개 그림과 비교할 수 있도록 [DeepLabv3+ 학습 곡선](figures/learning_curves.png)은 1×3, 혼동행렬은 2×2로 구성했다. 기존의 두 모델 학습 기록 비교는 [별도 그림](figures/model_learning_comparison.png)에 유지했다.
+
+U-Net의 예시와 같은 검증 이미지 `ISIC_0015958`을 BCE 33에폭과 BCE+Dice 36에폭으로 비교한다. 2×4 그림의 열은 원본·정답 윤곽 / 병변 확률 지도 / 이진 예측 / 원본·정답·예측 윤곽 중첩이다. 확률 범위는 0–1, 이진화는 기존 공통 기준 `>=0.5`다.
+
+![동일 이미지의 DeepLabv3+ 전후 비교](figures/example_ISIC_0015958.png)
+
+IoU 0.7406→0.7980, 예측/정답 면적 비율 0.761→0.848로 개선됐지만 전후 모두 성공이다. U-Net 공개 그림의 약 0.45→0.83은 실패→성공이며, 두 모델의 사례 분류를 혼동하지 않는다. 비교할 이미지 ID를 맞춘 예시로, 전체 성능을 대표하는 표본이나 새로운 실패 해결 사례로 집계하지 않는다. [예시 검증·출처](example_ISIC_0015958.json)
 
 ## 재현과 남은 비교
 

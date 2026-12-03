@@ -100,7 +100,7 @@ $dataRoot = Read-Host '팀 전처리 데이터 폴더의 전체 경로를 입력
 
 ### 개선 모델 실행 순서 — BCE+Dice
 
-[U-Net 개선 코드](https://github.com/99ou/2026-AYU-CV-MiniProject/blob/c15715257ea8d97ef4704b266ce0ca18b59c4bf5/U-Net/train_improved.py)와 동일하게 **BCE 50% + 이미지별 foreground Soft Dice 50%**를 사용합니다. Soft Dice는 분자·분모에 각각 `1`을 더한 뒤 이미지별 손실을 평균합니다. SMP의 다른 Dice 구현이나 배치 전체를 합친 Dice로 대체하지 않습니다.
+[U-Net 개선 코드](https://github.com/99ou/2026-AYU-CV-MiniProject/blob/e491c3d67dac3de57671c487555cca855661640e/U-Net/train_improved.py)와 동일하게 **BCE 50% + 이미지별 foreground Soft Dice 50%**를 사용합니다. Soft Dice는 분자·분모에 각각 `1`을 더한 뒤 이미지별 손실을 평균합니다. SMP의 다른 Dice 구현이나 배치 전체를 합친 Dice로 대체하지 않습니다.
 
 **가설:** 기준 DeepLabv3+는 작은 병변(<5%)에서 실패율이 22.41%로, 그 외 집단의 10.33%보다 높았습니다. 영역 겹침을 직접 반영하는 Dice 손실을 더하면 작은 병변의 누락과 과소 분할이 줄어들 수 있습니다. 다만 실패 38장에는 과소 면적 17장과 과대 면적 21장이 모두 있어, 작은 병변 점수뿐 아니라 과대 분할 증가와 새로 생기는 실패도 함께 확인합니다. 아래 실제 결과에서 작은 병변의 향상과 다른 집단의 악화를 함께 확인합니다.
 
@@ -146,7 +146,7 @@ $comparisonOutput = "${improvedRun}_comparison"
 
 `comparison.md`·`comparison.json`·`paired_comparison.csv`에 전체/작은 병변 Dice·IoU, 실패 수·비율, 해결된 실패·새 실패, 과소·과대 면적 실패, 예측/정답 면적 비율 중앙값 및 최적 에폭을 정리합니다. 데이터·이미지 ID·정답 면적·평가 설정이 다르면 비교를 중단합니다. 기준 실험을 새로 학습했다면 그 가중치로도 `analyze_failures.py`를 실행하고 `--before`를 해당 분석 폴더로 바꿉니다.
 
-이 항목들은 [U-Net 개선 전후 결과표](https://github.com/99ou/2026-AYU-CV-MiniProject/blob/c15715257ea8d97ef4704b266ce0ca18b59c4bf5/U-Net/README.md#결과-검증-세트-300장-evaluationcompare_improvementpy)와 대응합니다. U-Net 학습 코드의 이진화는 `> 0.5`이고 팀 공통 평가는 `>= 0.5`입니다. DeepLabv3+는 기존 기준 실험과 공통 평가의 `>= 0.5`를 유지합니다. 최종 모델 간 비교에는 **각 체크포인트를 공통 평가 코드로 다시 평가한 결과**를 사용합니다.
+이 항목들은 [U-Net 개선 전후 결과표](https://github.com/99ou/2026-AYU-CV-MiniProject/blob/e491c3d67dac3de57671c487555cca855661640e/U-Net/README.md#결과-검증-세트-300장-evaluationcompare_improvementpy)와 대응합니다. U-Net 학습 코드의 이진화는 `> 0.5`이고 팀 공통 평가는 `>= 0.5`입니다. DeepLabv3+는 기존 기준 실험과 공통 평가의 `>= 0.5`를 유지합니다. 최종 모델 간 비교에는 **각 체크포인트를 공통 평가 코드로 다시 평가한 결과**를 사용합니다.
 
 고전 기법·U-Net·DeepLabv3+의 최종 비교와 CPU 처리 시간 측정은 [공통 평가 코드](evaluation/README.md)를 사용합니다. 개선 체크포인트도 기존 `SMPPredictor`에서 그대로 읽을 수 있습니다. 같은 이미지에서 고전 기법의 실패를 기본·개선 딥러닝 모델이 해결했는지 확인하며, 테스트 300장은 개선 방법을 확정한 뒤 최종 평가에만 사용합니다.
 
@@ -156,44 +156,46 @@ $comparisonOutput = "${improvedRun}_comparison"
 
 고정 CSV·데이터 해시, 학습 설정과 모델 구조가 일치합니다. `sigmoid >= 0.5`, 실패 `IoU < 0.65`, 이미지별 점수의 동일 가중 평균, 표준편차 `ddof=0`을 사용합니다. 두 모델의 전체/학습 가능 파라미터 수는 각각 **22,437,457개**입니다. 테스트 성능·처리 시간은 아직 평가하지 않았습니다.
 
-| 항목 | 개선 전 BCE | 개선 후 BCE+Dice | 변화 (후−전) |
-|---|---:|---:|---:|
-| 최적 에폭 | 33 | 36 | — |
-| Dice 평균 ± 표준편차 | 0.88174 ± 0.15047 | **0.88783 ± 0.13247** | **+0.00610** |
-| IoU 평균 ± 표준편차 | 0.81159 ± 0.17521 | **0.81755 ± 0.16482** | **+0.00597** |
-| 실패 수 | 38 / 300 | 36 / 300 | −2 |
-| 실패율 | 12.67% | 12.00% | −0.67%p |
-| 실패 중 예측 면적 < 정답 | 17 | 18 | +1 |
-| 실패 중 예측 면적 > 정답 | 21 | 18 | −3 |
-| 예측/정답 면적 비율 중앙값, 전체 300장 | 1.04383 | 0.98557 | −0.05826 |
+| 항목 | 개선 전 (BCE) | 개선 후 (BCE+Dice) |
+|---|---:|---:|
+| Dice | 0.8817 | **0.8878 (+0.0061)** |
+| IoU | 0.8116 | **0.8176 (+0.0060)** |
+| 실패 수 | 38 | 36 (해결 9, 새로 생김 7) |
+| 과소 분할 실패: 예측 면적 < 정답 | 17 | 18 |
+| 과대 분할 실패: 예측 면적 > 정답 | 21 | 18 |
+| 예측 크기 / 정답 크기 (중앙값, 전체 300장) | 1.04383 | 0.98557 |
+| 작은 병변(<5%, 58장) Dice | 0.8189 | **0.8616** |
+| best 에폭 | 33 | 36 |
+
+Dice의 표준편차는 0.15047→0.13247, IoU는 0.17521→0.16482이며, 실패율은 12.67%→12.00%입니다. 표의 변화량은 반올림 전 수치로 계산했습니다.
 
 **기존 실패 9장 해결, 새 실패 7장, 계속 실패 29장**입니다. 전체 300장 중 175장의 점수가 상승하고 125장은 하락했습니다. 개선 마지막 40에폭의 실패는 34장이지만 Dice는 0.88257로 최적 36에폭보다 낮으므로, 위 표에는 **36에폭의 실패 36장**을 사용했습니다.
 
 [전후 비교표](DeepLabV3Plus/experiments/improvement_comparison/comparison.md) · [전체 300장 전후 수치](DeepLabV3Plus/experiments/improvement_comparison/paired_comparison.csv) · [개선 학습 기록](DeepLabV3Plus/experiments/improved/history.csv) · [개선 완료 기록](DeepLabV3Plus/experiments/improved/summary.json)
 
-### U-Net 개선 결과와 나란히 비교
+### 학습 곡선
 
-DeepLabv3+는 이번에 직접 재평가한 값이고, U-Net은 [담당자 공개 결과](https://github.com/99ou/2026-AYU-CV-MiniProject/blob/c15715257ea8d97ef4704b266ce0ca18b59c4bf5/U-Net/README.md)를 인용한 값입니다. 두 모델 모두 BCE에서 동일한 50:50 BCE+Dice로 변경했습니다.
+왼쪽부터 **BCE 학습·검증 손실 / BCE+Dice 학습·검증 손실 / 두 모델의 검증 Dice**입니다. 점과 범례에 각 실험의 최적 에폭·Dice를 표시했습니다. BCE와 BCE+Dice의 손실은 정의가 달라 값의 크기로 직접 우열을 비교하지 않습니다.
 
-| 모델 | Dice 전→후 (변화) | IoU 전→후 (변화) | 실패 전→후 | 해결 / 새 실패 |
-|---|---|---|---|---|
-| DeepLabv3+ — 직접 평가 | 0.8817→0.8878 (**+0.0061**) | 0.8116→0.8176 (**+0.0060**) | 38→36 | 9 / 7 |
-| U-Net — 담당자 공개 기록 | 0.8864→0.8889 (+0.0025) | 0.8161→0.8184 (+0.0023) | 36→34 | 13 / 11 |
+![DeepLabv3+ BCE·BCE+Dice 손실과 검증 Dice](DeepLabV3Plus/experiments/improvement_comparison/figures/learning_curves.png)
 
-| 오류·크기 지표 | DeepLab 전 | DeepLab 후 | U-Net 전 | U-Net 후 |
-|---|---:|---:|---:|---:|
-| 작은 병변(<5%, 58장) Dice | 0.81890 | **0.86164** | 0.839 | 0.850 |
-| 실패 중 예측 면적 < 정답 | 17 | 18 | 22 | 15 |
-| 실패 중 예측 면적 > 정답 | 21 | 18 | 14 | 19 |
-| 최적 에폭 | 33 | 36 | 40 | 24 |
+### Confusion matrix
 
-DeepLabv3+의 기록된 평균 향상 폭은 더 컸지만, 개선 후 전체 Dice·IoU는 U-Net 공개 값보다 약간 낮습니다. U-Net은 과소 면적 실패가 줄고 과대 면적 실패가 늘었으며, DeepLab은 반대 방향의 변화가 나타났습니다. **같은 개선 기법이 두 모델의 오류를 같은 방식으로 바꾸지는 않았습니다.**
+픽셀 단위로 보면 **FP 561,998→389,307 감소, FN 394,257→579,645 증가**입니다. 배경을 병변으로 잘못 포함하는 오류는 줄었지만, 일부 넓은 정답 영역의 누락이 커졌습니다. 두 행렬은 같은 300장·19,660,800픽셀을 사용하며 행은 정답, 열은 예측입니다.
 
-U-Net 개선 가중치와 이미지별 평가 자료를 확보해 재평가한 비교는 아닙니다. U-Net 학습의 `>0.5`와 공통 평가의 `>=0.5` 차이, 실제 실행 환경·데이터 바이트의 일치 여부도 최종 공통 평가에서 확인해야 합니다. U-Net의 면적 비율 중앙값 0.966→1.009는 집계 대상이 명시되지 않아 위 비교표에서 제외하고 참고 파일에만 남겼습니다. 단일 시드 결과이므로 통계적 우열이나 일반적인 성능 향상을 단정하지 않습니다.
+![개선 전후 픽셀 혼동행렬: 수와 정답 클래스별 비율](DeepLabV3Plus/experiments/improvement_comparison/figures/confusion_matrix.png)
 
-![DeepLabv3+와 U-Net의 BCE·BCE+Dice 학습 곡선 및 검증 Dice](DeepLabV3Plus/experiments/improvement_comparison/figures/learning_curves.png)
+전체 픽셀을 합친 Dice는 0.89402→0.88818로 하락했습니다. 이는 **이미지별 동일 가중 평균 Dice가 상승한 것과 집계 방식이 다르며**, 주 결과표의 Dice와 혼용하지 않습니다. [픽셀 오류 요약](DeepLabV3Plus/experiments/improvement_comparison/pixel_error_summary.json)
 
-BCE와 BCE+Dice의 손실 값은 정의가 달라 서로 직접 비교하지 않습니다. [모델별 결과 CSV](DeepLabV3Plus/experiments/improvement_comparison/model_comparison.csv) · [U-Net 수치 출처·정밀도·한계](DeepLabV3Plus/experiments/improvement_comparison/unet_reference/reference.json)
+### 동일 이미지의 개선 전후 예시
+
+U-Net 담당자가 공개한 [동일 이미지 예시](https://github.com/99ou/2026-AYU-CV-MiniProject/blob/e491c3d67dac3de57671c487555cca855661640e/figures/example_ISIC_0015958.png)와 같은 검증 이미지 **`ISIC_0015958`**을 사용했습니다. 위 행은 BCE 33에폭, 아래 행은 BCE+Dice 36에폭이며, 열은 **원본·정답 윤곽 / 병변 확률 지도 / 이진 예측 / 정답·예측 윤곽 중첩** 순서입니다. 초록은 정답, 빨강은 예측이고, 확률 지도는 두 행 모두 0–1 범위를 사용합니다.
+
+![ISIC_0015958의 DeepLabv3+ 개선 전후 확률 지도와 분할 결과](DeepLabV3Plus/experiments/improvement_comparison/figures/example_ISIC_0015958.png)
+
+DeepLabv3+의 IoU는 **0.7406→0.7980**, 예측/정답 면적 비율은 **0.761→0.848**입니다. 이 이미지는 전후 모두 IoU ≥0.65인 **성공→성공** 사례입니다. U-Net 그림에 표시된 IoU 약 0.45→0.83의 실패 해결 사례와 구분하며, 이 한 장으로 모델 전체 성능을 판단하지 않습니다.
+
+기존 최적 가중치로 이 검증 이미지의 확률 지도만 다시 계산했고, 이진 예측은 기존 분석 마스크와 일치하는지 확인했습니다. [예시 수치·출처](DeepLabV3Plus/experiments/improvement_comparison/example_ISIC_0015958.json) · [그림 생성 코드](DeepLabV3Plus/plot_model_example.py)
 
 ### 실패 분석과 가설 검토
 
@@ -229,13 +231,27 @@ BCE와 BCE+Dice의 손실 값은 정의가 달라 서로 직접 비교하지 않
 
 [실패 분석 상세·선정 규칙·기존 6장 추적표](DeepLabV3Plus/experiments/improvement_comparison/analysis.md) · [집단별 수치](DeepLabV3Plus/experiments/improvement_comparison/group_comparison.csv) · [개선 후 실패 36장 목록](DeepLabV3Plus/experiments/improved_failure_analysis/failures.csv) · [개선 전 분석](DeepLabV3Plus/experiments/baseline_failure_analysis/analysis.md)
 
-### Confusion matrix
+### U-Net 개선 결과와 나란히 비교
 
-픽셀 단위로 보면 **FP 561,998→389,307 감소, FN 394,257→579,645 증가**입니다. 배경을 병변으로 잘못 포함하는 오류는 줄었지만, 일부 넓은 정답 영역의 누락이 커졌습니다. 두 행렬은 같은 300장·19,660,800픽셀을 사용하며 행은 정답, 열은 예측입니다.
+DeepLabv3+는 저장된 가중치로 직접 검증한 값이고, U-Net은 [담당자 공개 결과](https://github.com/99ou/2026-AYU-CV-MiniProject/blob/e491c3d67dac3de57671c487555cca855661640e/U-Net/README.md)를 인용한 값입니다. 두 모델 모두 BCE에서 동일한 50:50 BCE+Dice로 변경했습니다.
 
-![개선 전후 픽셀 혼동행렬: 수와 정답 클래스별 비율](DeepLabV3Plus/experiments/improvement_comparison/figures/confusion_comparison.png)
+| 모델 | Dice 전→후 (변화) | IoU 전→후 (변화) | 실패 전→후 | 해결 / 새 실패 |
+|---|---|---|---|---|
+| DeepLabv3+ — 직접 평가 | 0.8817→0.8878 (**+0.0061**) | 0.8116→0.8176 (**+0.0060**) | 38→36 | 9 / 7 |
+| U-Net — 담당자 공개 기록 | 0.8864→0.8889 (+0.0025) | 0.8161→0.8184 (+0.0023) | 36→34 | 13 / 11 |
 
-전체 픽셀을 합친 Dice는 0.89402→0.88818로 하락했습니다. 이는 **이미지별 동일 가중 평균 Dice가 상승한 것과 집계 방식이 다르며**, 주 결과표의 Dice와 혼용하지 않습니다. [픽셀 오류 요약](DeepLabV3Plus/experiments/improvement_comparison/pixel_error_summary.json)
+| 오류·크기 지표 | DeepLab 전 | DeepLab 후 | U-Net 전 | U-Net 후 |
+|---|---:|---:|---:|---:|
+| 작은 병변(<5%, 58장) Dice | 0.81890 | **0.86164** | 0.839 | 0.850 |
+| 실패 중 예측 면적 < 정답 | 17 | 18 | 22 | 15 |
+| 실패 중 예측 면적 > 정답 | 21 | 18 | 14 | 19 |
+| 최적 에폭 | 33 | 36 | 40 | 24 |
+
+DeepLabv3+의 기록된 평균 향상 폭은 더 컸지만, 개선 후 전체 Dice·IoU는 U-Net 공개 값보다 약간 낮습니다. U-Net은 과소 면적 실패가 줄고 과대 면적 실패가 늘었으며, DeepLab은 반대 방향의 변화가 나타났습니다. **같은 개선 기법이 두 모델의 오류를 같은 방식으로 바꾸지는 않았습니다.**
+
+U-Net 개선 가중치와 이미지별 평가 자료를 확보해 재평가한 비교는 아닙니다. U-Net 학습의 `>0.5`와 공통 평가의 `>=0.5` 차이, 실제 실행 환경·데이터 바이트의 일치 여부도 최종 공통 평가에서 확인해야 합니다. U-Net의 면적 비율 중앙값 0.966→1.009는 집계 대상이 명시되지 않아 위 비교표에서 제외하고 참고 파일에만 남겼습니다. 단일 시드 결과이므로 통계적 우열이나 일반적인 성능 향상을 단정하지 않습니다.
+
+[모델별 학습 곡선 나란히 보기](DeepLabV3Plus/experiments/improvement_comparison/figures/model_learning_comparison.png) · [모델별 결과 CSV](DeepLabV3Plus/experiments/improvement_comparison/model_comparison.csv) · [U-Net 수치 출처·정밀도·한계](DeepLabV3Plus/experiments/improvement_comparison/unet_reference/reference.json)
 
 ### 학습 가중치와 재현 정보
 
