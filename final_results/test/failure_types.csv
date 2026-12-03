@@ -1,0 +1,13 @@
+﻿method,type,annotated_images,type_images,failed_images,failure_rate
+classical,hair,0,0,0,
+classical,low_contrast,0,0,0,
+classical,shadow,0,0,0,
+classical,small_lesion,0,0,0,
+unet,hair,0,0,0,
+unet,low_contrast,0,0,0,
+unet,shadow,0,0,0,
+unet,small_lesion,0,0,0,
+deeplabv3plus,hair,0,0,0,
+deeplabv3plus,low_contrast,0,0,0,
+deeplabv3plus,shadow,0,0,0,
+deeplabv3plus,small_lesion,0,0,0,

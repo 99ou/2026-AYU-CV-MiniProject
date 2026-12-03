@@ -1,0 +1,9 @@
+{
+  "purpose": "actual",
+  "case_reference": "classical",
+  "methods": [
+    {"name": "classical", "predictions": "runs/classical_test/predictions", "cpu_run": "runs/classical_test/run.json"},
+    {"name": "unet", "predictions": "runs/unet_bce_dice_test_cpu/predictions", "cpu_run": "runs/unet_bce_dice_test_cpu/run.json"},
+    {"name": "deeplabv3plus", "predictions": "runs/deeplab_bce_dice_test_cpu/predictions", "cpu_run": "runs/deeplab_bce_dice_test_cpu/run.json"}
+  ]
+}

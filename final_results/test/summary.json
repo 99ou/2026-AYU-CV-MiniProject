@@ -1,0 +1,75 @@
+{
+  "purpose": "actual",
+  "split": "test",
+  "cohort_hash": "b7267527a72c5e1acd6bec72c5e092902b4ea1f9c50231cc9a26c7658efcc6e2",
+  "data_hash": "fb68bd49377c36d87abd30ffbb574565c6e01e87807df813577e0dd8b5bd7b2e",
+  "failure_threshold": 0.65,
+  "std_ddof": 0,
+  "aggregation": "unweighted mean of per-image scores; ordinary IoU, not thresholded ISIC score",
+  "empty_policy": "both empty=1; only one empty=0",
+  "methods": [
+    {
+      "method": "classical",
+      "n": 300,
+      "iou_mean": 0.6767510039936625,
+      "iou_std": 0.2534461796468098,
+      "dice_mean": 0.7714200491526221,
+      "dice_std": 0.24144053061654536,
+      "failure_count": 104,
+      "failure_rate": 0.3466666666666667,
+      "cpu_ms": 2.7216984444444443,
+      "cpu_ms_std": 2.885991057308433,
+      "gpu_ms": "",
+      "gpu_device": "",
+      "total_parameters": "",
+      "trainable_parameters": ""
+    },
+    {
+      "method": "unet",
+      "n": 300,
+      "iou_mean": 0.8255570752667147,
+      "iou_std": 0.15131346934356718,
+      "dice_mean": 0.8949181004363735,
+      "dice_std": 0.11639261798565739,
+      "failure_count": 34,
+      "failure_rate": 0.11333333333333333,
+      "cpu_ms": 88.01348266666666,
+      "cpu_ms_std": 1.8086981413865364,
+      "gpu_ms": "",
+      "gpu_device": "",
+      "total_parameters": 24436369,
+      "trainable_parameters": 24436369
+    },
+    {
+      "method": "deeplabv3plus",
+      "n": 300,
+      "iou_mean": 0.8243932522244297,
+      "iou_std": 0.16321455931018036,
+      "dice_mean": 0.8918310040635379,
+      "dice_std": 0.1359801429795798,
+      "failure_count": 33,
+      "failure_rate": 0.11,
+      "cpu_ms": 78.83634722222223,
+      "cpu_ms_std": 1.5026455923950044,
+      "gpu_ms": "",
+      "gpu_device": "",
+      "total_parameters": 22437457,
+      "trainable_parameters": 22437457
+    }
+  ],
+  "case_reference": "classical",
+  "cases": {
+    "success": [
+      "ISIC_0015034",
+      "ISIC_0015260",
+      "ISIC_0012445"
+    ],
+    "failure": [
+      "ISIC_0012464",
+      "ISIC_0013164",
+      "ISIC_0013740"
+    ]
+  },
+  "warnings": [],
+  "complete_cpu_comparison": true
+}
