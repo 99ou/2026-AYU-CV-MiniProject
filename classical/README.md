@@ -18,6 +18,7 @@ U-Net, DeepLabv3+와 같은 테스트셋에서 비교하기 위한 기준점 역
 | `compare_methods.py` | 기본값·베이스라인·K-means·하이브리드를 같은 사진에 나란히 그려 비교 |
 | `ablation.py` | 하이브리드 이후 추가 개선 시도(CLAHE, GrabCut 등)를 한 번에 비교해 표로 저장 |
 | `requirements.txt` | 필요한 패키지 (`opencv-python`, `numpy`) |
+| `figures/` | 발표용 그래프(PNG)와 그림을 만드는 코드. 데이터 사진이 들어간 사례 그림은 올리지 않고 코드로 생성. 설명은 `figures/README.md` |
 | `params/` | 검증셋에서 확정한 파라미터 (`best_params.json` 베이스라인, `best_params_kmeans.json`, `best_params_hybrid.json` 최종). 팀 공통 평가에 그대로 넣어 씀 |
 
 ## 결과 요약 (검증셋 val 300장)
@@ -318,11 +319,36 @@ python benchmark.py --data /데이터/ISIC2018_preprocessed_256 --split val --ki
   하이브리드의 test 점수가 val과 비슷해, 검증셋에만 맞춘 과적합은 아닌 것으로 보입니다.
 - 베이스라인이 test에서 조금 낮은 것은 파라미터를 val에서 골랐기 때문에 생기는 일반적인 차이입니다.
 - **표준편차가 0.333 → 0.241로 줄었습니다.** 스티커·테두리를 잡아 IoU가 0에 가깝게 나오던 사진이 줄어 결과가 더 안정적이 됐다는 뜻입니다.
+- **val과 test 점수 차이는 우연 범위입니다.** 부트스트랩(300장을 다시 뽑기 1만 번) 95% 신뢰구간:
+
+| | 베이스라인 Dice | 하이브리드 Dice | 개선 폭 (같은 사진끼리) |
+|---|---|---|---|
+| val | 0.723 [0.687, 0.759] | 0.762 [0.732, 0.792] | +0.039 [+0.014, +0.066] |
+| test | 0.693 [0.654, 0.730] | 0.771 [0.743, 0.798] | +0.079 [+0.050, +0.109] |
+
+  val과 test 구간이 겹치므로 0.723과 0.693의 차이는 어떤 300장이 뽑혔느냐에 따른 차이 범위이고,
+  개선 폭은 두 데이터셋 모두 0보다 커서 우연이 아닙니다. 고전 기법은 무작위성이 없어(K-means도 시드 고정) 여러 번 평가해도 같은 숫자가 나옵니다.
+  test에서 하이브리드로 좋아진 사진 53장, 나빠진 사진 28장, 거의 같은 사진 219장(Dice 차이 0.01 기준)입니다.
 - 처리 시간은 K-means가 필요한 사진에서만 추가로 돌아 1.8ms → 4.6ms로 늘었지만, 여전히 장당 5ms 안쪽입니다.
   이 시간은 `classical_seg.py eval`로 팀원 PC에서 잰 값입니다. 딥러닝과 비교할 최종 시간은 팀 공통 `evaluation/benchmark.py`로
   같은 컴퓨터·같은 조건에서 다시 잽니다.
 
 ---
+
+## 발표용 그림 (`figures/`)
+
+`figures/charts/`에 그래프 8장이 있습니다. 조건 설명이 들어간 사례 그림 7장과 같은 사진 전후 비교 4장은
+**ISIC 원본 사진이 들어가 있어 저장소에 올리지 않고**, 아래 코드로 각자 만듭니다 (`classical/results/figures/`에 저장).
+어떤 사진으로 어떤 그림을 만들었는지는 `figures/README.md`에 기록해 두었습니다.
+
+```bash
+cd classical/figures
+pip install matplotlib
+python collect.py --data /데이터/ISIC2018_preprocessed_256         # 숫자 계산·캐시 (약 5분)
+python make_charts.py --data /데이터/ISIC2018_preprocessed_256     # 그래프
+python make_cases.py --data /데이터/ISIC2018_preprocessed_256      # 사례 그림
+python make_before_after.py --data /데이터/ISIC2018_preprocessed_256   # 전후 비교
+```
 
 ## 알아 둘 점
 - **정답 마스크 품질:** ISIC 2018 Task 1을 사용한 선행 연구(arXiv:1807.06466)에서 정답 품질 문제로 제외한 4장 중

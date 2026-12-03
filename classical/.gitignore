@@ -1,1 +1,4 @@
 results/
+# 데이터 사진이 들어간 그림은 올리지 않음
+figures/cases/
+figures/before_after/
